@@ -8,7 +8,12 @@ import { routes } from "@/lib/routes";
 import { formatCurrency } from "@/lib/formatters";
 import { searchProductsAction, type ProductSearchResult } from "@/lib/actions/search";
 
-export const ProductSearchBar = () => {
+// variant "icon" (padrão): botão-ícone que abre um painel com a busca.
+// variant "inline": barra larga sempre visível ("Pesquisar produtos..."),
+// resultados num painel logo abaixo — header desktop (estilo Loja Ocampos)
+// e dentro do menu mobile.
+export const ProductSearchBar = ({ variant = "icon" }: { variant?: "icon" | "inline" }) => {
+  const inline = variant === "inline";
   const [open,    setOpen]    = useState(false);
   const [query,   setQuery]   = useState("");
   const [results, setResults] = useState<ProductSearchResult[]>([]);
@@ -30,8 +35,8 @@ export const ProductSearchBar = () => {
   }, [open]);
 
   useEffect(() => {
-    if (open) inputRef.current?.focus();
-  }, [open]);
+    if (open && !inline) inputRef.current?.focus();
+  }, [open, inline]);
 
   // Busca com debounce de 300ms — não dispara uma requisição por tecla
   useEffect(() => {
@@ -64,6 +69,89 @@ export const ProductSearchBar = () => {
     setSearched(false);
   };
 
+  if (inline) {
+    const showPanel = open && searched && !loading;
+    return (
+      <div ref={ref} className="relative w-full">
+        <div className="flex items-center gap-2.5 h-11 px-4 rounded-full bg-dark-surface border border-dark-border focus-within:border-accent/50 transition-colors">
+          <Search size={17} className="text-muted flex-shrink-0" />
+          <input
+            ref={inputRef}
+            type="text"
+            value={query}
+            onChange={(e) => { setQuery(e.target.value); setOpen(true); }}
+            onFocus={() => setOpen(true)}
+            placeholder="Pesquisar produtos..."
+            aria-label="Pesquisar produtos"
+            className="flex-1 min-w-0 bg-transparent text-sm text-dark-text placeholder:text-muted focus:outline-none"
+          />
+          {loading && <Loader2 size={16} className="text-muted animate-spin flex-shrink-0" />}
+          {query && !loading && (
+            <button onClick={handleClose} aria-label="Limpar busca" className="text-muted hover:text-dark-text transition-colors flex-shrink-0">
+              <X size={16} />
+            </button>
+          )}
+        </div>
+
+        {showPanel && (
+          <div className="absolute left-0 right-0 top-full mt-2 z-50 animate-fade-in rounded-2xl overflow-hidden bg-dark-surface border border-accent/25 shadow-[0_0_0_1px_rgba(59,130,246,0.1),0_24px_64px_rgba(0,0,0,0.55)]">
+      {searched && !loading && (
+        <div className="max-h-96 overflow-y-auto divide-y divide-dark-border">
+          {results.length === 0 ? (
+            <div className="flex flex-col items-center gap-2 px-4 py-8 text-center">
+              <PackageSearch size={28} className="text-muted" />
+              <p className="text-sm text-muted">Nenhum produto encontrado</p>
+            </div>
+          ) : (
+            results.map((product) => {
+              const hasDiscount =
+                product.promotional_active &&
+                !!product.price_promotional &&
+                product.price_promotional > product.price_pix;
+
+              return (
+                <Link
+                  key={product.id}
+                  href={routes.produto(product.slug)}
+                  onClick={handleClose}
+                  className="flex items-center gap-3 px-4 py-3 hover:bg-dark-alt/40 transition-colors"
+                >
+                  <div className="relative w-12 h-12 rounded-lg bg-dark-alt overflow-hidden flex-shrink-0">
+                    {product.image_url && (
+                      <Image
+                        src={product.image_url}
+                        alt={product.name}
+                        fill
+                        sizes="48px"
+                        className="object-cover"
+                      />
+                    )}
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <p className="text-sm font-medium text-dark-text truncate">{product.name}</p>
+                    <div className="flex items-center gap-1.5 mt-0.5">
+                      {hasDiscount && (
+                        <span className="text-xs text-muted line-through">
+                          {formatCurrency(product.price_promotional!)}
+                        </span>
+                      )}
+                      <span className="text-sm font-semibold text-accent">
+                        {formatCurrency(product.price_pix)}
+                      </span>
+                    </div>
+                  </div>
+                </Link>
+              );
+            })
+          )}
+        </div>
+      )}
+          </div>
+        )}
+      </div>
+    );
+  }
+
   return (
     <div ref={ref} className="relative">
       <button
@@ -75,7 +163,7 @@ export const ProductSearchBar = () => {
       </button>
 
       {open && (
-        <div className="fixed top-24 inset-x-4 mt-2 sm:absolute sm:inset-x-auto sm:right-0 sm:top-full sm:left-auto sm:mt-3 sm:w-96 z-50 animate-fade-in">
+        <div className="fixed top-14 inset-x-4 mt-2 sm:absolute sm:inset-x-auto sm:right-0 sm:top-full sm:left-auto sm:mt-3 sm:w-96 z-50 animate-fade-in">
           <div className="relative rounded-2xl overflow-hidden bg-dark-surface border border-accent/25 shadow-[0_0_0_1px_rgba(59,130,246,0.1),0_24px_64px_rgba(0,0,0,0.55)]">
             <div className="absolute top-0 left-6 right-6 h-px bg-gradient-to-r from-transparent via-accent/60 to-transparent" />
 

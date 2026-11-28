@@ -8,15 +8,11 @@ import { ShoppingCart, Menu, X, ChevronRight } from "lucide-react";
 import { useCartStore } from "@/store/cart-store";
 import { useCartDrawerStore } from "@/store/cart-drawer-store";
 import { routes } from "@/lib/routes";
+import { formatCurrency } from "@/lib/formatters";
+import { useBodyScrollLock } from "@/lib/useBodyScrollLock";
 import { AnnouncementBell } from "@/components/layout/AnnouncementBell";
 import { ProductSearchBar } from "@/components/layout/ProductSearchBar";
 import type { Category, Announcement } from "@/types";
-
-interface NavLink {
-  label: string;
-  href: string;
-  external: boolean;
-}
 
 interface Props {
   categories: Category[];
@@ -25,24 +21,31 @@ interface Props {
   whatsappMessage?: string;
 }
 
-export const PublicNavbar = ({ categories, announcements = [], whatsappNumber, whatsappMessage }: Props) => {
-  const [scrolled,  setScrolled]  = useState(false);
-  const [menuOpen,  setMenuOpen]  = useState(false);
-  const itemCount = useCartStore((s) => s.getItemCount());
-  const openCartDrawer = useCartDrawerStore((s) => s.openDrawer);
-  const pathname  = usePathname();
+// Header no formato da Loja Ocampos:
+//   Desktop — linha 1: logo | busca larga | avisos + carrinho (pílula com
+//   subtotal); linha 2: categorias em maiúsculas, centralizadas.
+//   Celular — hambúrguer à esquerda, logo centralizada, avisos + carrinho à
+//   direita; busca e categorias ficam dentro do menu.
+// Altura: 56px no celular (h-14) e 84px no desktop (h-14 + h-7) — o <main>
+// das páginas usa pt-14 md:pt-[84px].
+export const PublicNavbar = ({ categories, announcements = [] }: Props) => {
+  const [scrolled, setScrolled] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const pathname = usePathname();
 
-  const navLinks: NavLink[] = [
-    { label: "Todos", href: routes.home, external: false },
-    ...categories.map((cat) => ({
-      label: cat.name,
-      href: routes.categoria(cat.slug),
-      external: false,
-    })),
-    { label: "Acompanhar Pedido", href: routes.acompanharPedido, external: false },
-    { label: "Atendimento", href: routes.atendimento, external: false },
-    { label: "Avaliações", href: routes.avaliacoes, external: false },
-  ];
+  const itemCount      = useCartStore((s) => s.getItemCount());
+  const subtotal       = useCartStore((s) => s.getSubtotal());
+  const openCartDrawer = useCartDrawerStore((s) => s.openDrawer);
+
+  // Carrinho vem do localStorage: só mostra valores depois de montar (no
+  // servidor é sempre vazio — sem isso, erro de hidratação).
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
+
+  useBodyScrollLock(menuOpen);
+
+  // Fecha o menu ao trocar de página.
+  useEffect(() => setMenuOpen(false), [pathname]);
 
   useEffect(() => {
     const handler = () => setScrolled(window.scrollY > 20);
@@ -50,10 +53,61 @@ export const PublicNavbar = ({ categories, announcements = [], whatsappNumber, w
     return () => window.removeEventListener("scroll", handler);
   }, []);
 
-  const isActive = (href: string, external: boolean): boolean => {
-    if (external) return false;
+  const categoryLinks = [
+    { label: "Início", href: routes.home },
+    ...categories.map((cat) => ({ label: cat.name, href: routes.categoria(cat.slug) })),
+  ];
+  const siteLinks = [
+    { label: "Acompanhar Pedido", href: routes.acompanharPedido },
+    { label: "Atendimento",       href: routes.atendimento },
+    { label: "Avaliações",        href: routes.avaliacoes },
+  ];
+
+  const isActive = (href: string): boolean => {
     if (href === routes.home) return pathname === routes.home;
     return pathname.startsWith(href);
+  };
+
+  const desktopLink = (link: { label: string; href: string }) => {
+    const active = isActive(link.href);
+    return (
+      <Link
+        key={link.label}
+        href={link.href}
+        className={[
+          "relative text-xs font-bold uppercase tracking-wider whitespace-nowrap transition-colors duration-200 group pb-0.5",
+          active ? "text-accent" : "text-dark-text/80 hover:text-accent",
+        ].join(" ")}
+      >
+        {link.label}
+        <span
+          className={[
+            "absolute bottom-0 left-0 h-0.5 rounded-full bg-accent transition-all duration-300",
+            active ? "w-full" : "w-0 group-hover:w-full",
+          ].join(" ")}
+        />
+      </Link>
+    );
+  };
+
+  const mobileLink = (link: { label: string; href: string }) => {
+    const active = isActive(link.href);
+    return (
+      <Link
+        key={link.label}
+        href={link.href}
+        onClick={() => setMenuOpen(false)}
+        className={[
+          "flex items-center justify-between px-4 py-3.5 rounded-xl font-bold uppercase tracking-wide text-sm transition-colors",
+          active
+            ? "bg-accent/10 text-accent border border-accent/20"
+            : "text-dark-text/80 hover:bg-dark-alt hover:text-accent",
+        ].join(" ")}
+      >
+        {link.label}
+        <ChevronRight size={16} className={active ? "text-accent" : "text-muted"} />
+      </Link>
+    );
   };
 
   return (
@@ -67,10 +121,21 @@ export const PublicNavbar = ({ categories, announcements = [], whatsappNumber, w
         ].join(" ")}
       >
         <div className="max-w-7xl mx-auto px-4 sm:px-6">
-          <div className="flex items-center justify-between h-24">
+          {/* ── Linha 1 ── celular: grid 3 colunas (1fr | auto | 1fr) pra
+              logo ficar sempre no centro de verdade; md+: flex. */}
+          <div className="grid grid-cols-[1fr_auto_1fr] md:flex items-center h-14 gap-3 sm:gap-6">
 
-            {/* ── Logo ─────────────────────────────── */}
-            <Link href={routes.home} className="flex items-center flex-shrink-0">
+            {/* Hambúrguer — só celular, à esquerda */}
+            <button
+              className="md:hidden flex items-center justify-center justify-self-start w-11 h-11 rounded-xl bg-dark-surface border border-dark-border text-dark-text/70 hover:text-accent hover:border-accent/40 transition-all"
+              onClick={() => setMenuOpen((v) => !v)}
+              aria-label={menuOpen ? "Fechar menu" : "Abrir menu"}
+            >
+              {menuOpen ? <X size={20} /> : <Menu size={20} />}
+            </button>
+
+            {/* Logo */}
+            <Link href={routes.home} className="flex items-center flex-shrink-0 justify-self-center">
               <Image
                 src="/logo-pyimports-light.png"
                 alt="PY Imports"
@@ -78,138 +143,64 @@ export const PublicNavbar = ({ categories, announcements = [], whatsappNumber, w
                 height={288}
                 priority
                 unoptimized
-                className="h-12 sm:h-16 w-auto object-contain transition-transform duration-300 hover:scale-105"
+                className="h-10 md:h-12 w-auto object-contain transition-transform duration-300 hover:scale-105"
               />
             </Link>
 
-            {/* ── Nav Desktop ──────────────────────── */}
-            <nav className="hidden md:flex items-center gap-8 lg:gap-10">
-              {navLinks.map((link) => {
-                const active = isActive(link.href, link.external);
-                const baseClass =
-                  "relative text-sm font-medium transition-colors duration-200 group pb-0.5 tracking-wide";
+            {/* Busca — só desktop, colada na logo */}
+            <div className="hidden md:flex flex-1 max-w-3xl">
+              <ProductSearchBar variant="inline" />
+            </div>
 
-                if (link.external) {
-                  return (
-                    <a
-                      key={link.label}
-                      href={link.href}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className={`${baseClass} text-dark-text/80 hover:text-accent`}
-                    >
-                      {link.label}
-                      <span className="absolute bottom-0 left-0 h-0.5 w-0 rounded-full bg-accent transition-all duration-300 group-hover:w-full" />
-                    </a>
-                  );
-                }
-
-                return (
-                  <Link
-                    key={link.label}
-                    href={link.href}
-                    className={`${baseClass} ${active ? "text-accent" : "text-dark-text/80 hover:text-accent"}`}
-                  >
-                    {link.label}
-                    <span
-                      className={[
-                        "absolute bottom-0 left-0 h-0.5 rounded-full bg-accent transition-all duration-300",
-                        active ? "w-full" : "w-0 group-hover:w-full",
-                      ].join(" ")}
-                    />
-                  </Link>
-                );
-              })}
-            </nav>
-
-            {/* ── Actions ──────────────────────────── */}
-            <div className="flex items-center gap-3">
-
-              {/* Buscar produtos */}
-              <ProductSearchBar />
-
-              {/* Avisos e promoções */}
+            {/* Ações — direita */}
+            <div className="flex items-center gap-2 sm:gap-3 justify-self-end md:ml-auto">
               <AnnouncementBell announcements={announcements} />
 
-              {/* Carrinho — abre o carrinho lateral (CartDrawer) */}
+              {/* Carrinho — pílula com subtotal no desktop, só ícone no celular */}
               <button
                 type="button"
                 onClick={openCartDrawer}
                 aria-label="Carrinho de compras"
-                className="relative flex items-center justify-center w-11 h-11 rounded-xl bg-dark-surface border border-dark-border text-dark-text/70 hover:text-accent hover:border-accent/50 hover:shadow-[0_0_16px_rgba(59, 130, 246,0.25)] transition-all duration-200"
+                className="relative flex items-center justify-center sm:justify-start gap-2 h-11 w-11 sm:w-auto sm:pl-4 sm:pr-4 rounded-full bg-accent text-white font-semibold text-sm hover:bg-accent-light transition-colors flex-shrink-0"
               >
-                <ShoppingCart size={21} />
-                {itemCount > 0 && (
-                  <span className="absolute -top-2 -right-2 min-w-[20px] h-5 px-1 bg-accent text-dark-bg text-[11px] font-bold rounded-full flex items-center justify-center leading-none">
-                    {itemCount > 9 ? "9+" : itemCount}
+                <ShoppingCart size={17} />
+                <span className="hidden sm:inline tabular-nums">{formatCurrency(mounted ? subtotal : 0)}</span>
+                {mounted && itemCount > 0 && (
+                  <span className="absolute -top-1.5 -right-1.5 min-w-[20px] h-5 px-1 bg-white text-accent text-[11px] font-bold rounded-full flex items-center justify-center leading-none shadow-sm">
+                    {itemCount > 99 ? "99+" : itemCount}
                   </span>
                 )}
               </button>
-
-              {/* Hambúrguer mobile */}
-              <button
-                className="md:hidden flex items-center justify-center w-11 h-11 rounded-xl bg-dark-surface border border-dark-border text-dark-text/70 hover:text-accent hover:border-accent/40 transition-all"
-                onClick={() => setMenuOpen(!menuOpen)}
-                aria-label={menuOpen ? "Fechar menu" : "Abrir menu"}
-              >
-                {menuOpen ? <X size={20} /> : <Menu size={20} />}
-              </button>
             </div>
           </div>
+
+          {/* ── Linha 2 (só desktop): categorias + seções do site ── */}
+          <nav className="hidden md:flex items-center justify-center gap-7 lg:gap-9 h-7 border-t border-dark-border/60">
+            {categoryLinks.map(desktopLink)}
+            <span className="h-4 w-px bg-dark-border" aria-hidden />
+            {siteLinks.map(desktopLink)}
+          </nav>
         </div>
       </header>
 
-      {/* ── Menu Mobile ──────────────────────────────── */}
+      {/* ── Menu Mobile ── */}
       {menuOpen && (
-        <div className="fixed inset-0 z-30 pt-24">
-          {/* Backdrop */}
-          <div
-            className="absolute inset-0 bg-black/70 backdrop-blur-sm"
-            onClick={() => setMenuOpen(false)}
-          />
+        <div className="md:hidden fixed inset-0 z-30 pt-14 overflow-y-auto">
+          <div className="fixed inset-0 bg-black/70 backdrop-blur-sm" onClick={() => setMenuOpen(false)} />
 
-          {/* Drawer */}
           <div className="relative bg-dark-bg border-b border-accent/10 shadow-2xl">
             <div className="max-w-7xl mx-auto px-4 py-3 space-y-1">
-              {navLinks.map((link) => {
-                const active = isActive(link.href, link.external);
+              <div className="pb-2">
+                <ProductSearchBar variant="inline" />
+              </div>
 
-                if (link.external) {
-                  return (
-                    <a
-                      key={link.label}
-                      href={link.href}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      onClick={() => setMenuOpen(false)}
-                      className="flex items-center justify-between px-4 py-3.5 rounded-xl font-semibold text-dark-text/80 hover:bg-dark-alt hover:text-accent transition-colors"
-                    >
-                      {link.label}
-                      <ChevronRight size={16} className="text-muted" />
-                    </a>
-                  );
-                }
+              <p className="px-4 pt-1 pb-1.5 text-[11px] font-bold uppercase tracking-wider text-muted/70">
+                Categorias
+              </p>
+              {categoryLinks.map(mobileLink)}
 
-                return (
-                  <Link
-                    key={link.label}
-                    href={link.href}
-                    onClick={() => setMenuOpen(false)}
-                    className={[
-                      "flex items-center justify-between px-4 py-3.5 rounded-xl font-semibold transition-colors",
-                      active
-                        ? "bg-accent/10 text-accent border border-accent/20"
-                        : "text-dark-text/80 hover:bg-dark-alt hover:text-accent",
-                    ].join(" ")}
-                  >
-                    {link.label}
-                    <ChevronRight
-                      size={16}
-                      className={active ? "text-accent" : "text-muted"}
-                    />
-                  </Link>
-                );
-              })}
+              <div className="h-px bg-dark-border my-2" />
+              {siteLinks.map(mobileLink)}
             </div>
           </div>
         </div>
