@@ -8,7 +8,6 @@ import { Container } from "@/components/common/SectionHeader";
 import { getProductBySlug as dbGetProductBySlug, getRelatedProducts as dbGetRelatedProducts } from "@/lib/db/products";
 import { getProductBySlug as mockGetProductBySlug, getRelatedProducts as mockGetRelatedProducts } from "@/data/mock-products";
 import { routes } from "@/lib/routes";
-import { getPublicStoreSettings } from "@/lib/db/settings";
 import type { Product } from "@/types";
 
 interface Props {
@@ -47,8 +46,6 @@ export default async function ProdutoPage({ params }: Props) {
     related = mockGetRelatedProducts(product.id, product.category_id);
   }
 
-  const settings = await getPublicStoreSettings();
-
   return (
     <div className="py-16">
       <Container>
@@ -73,7 +70,7 @@ export default async function ProdutoPage({ params }: Props) {
 
         {/* Galeria + seletor de cor/tamanho + compra — tudo client-side pra
             trocar de cor sem reload (ver ProductPdpClient) */}
-        <ProductPdpClient product={product} whatsappNumber={settings.whatsapp_number} />
+        <ProductPdpClient product={product} />
 
         {/* Descrição completa + especificações (igual Loja Ocampos) */}
         {(product.description?.trim() || (product.specifications?.length ?? 0) > 0 || product.warnings) && (

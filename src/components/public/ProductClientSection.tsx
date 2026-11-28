@@ -2,14 +2,13 @@
 
 import React, { useState, useEffect } from "react";
 import {
-  ShoppingCart, Plus, Minus, Loader2, Tag, AlertCircle, MessageCircle,
+  ShoppingCart, Plus, Minus, Loader2, Tag, AlertCircle,
   MousePointerClick, QrCode, Truck,
 } from "lucide-react";
 import { Button } from "@/components/common/Button";
 import { useCartStore } from "@/store/cart-store";
 import { useCartDrawerStore } from "@/store/cart-drawer-store";
 import { resolveBasePrice, calculateQuantityDiscountPrice, buildQuantityPriceOptions } from "@/lib/pricing";
-import { generateProductPurchaseWhatsAppLink } from "@/lib/whatsapp";
 import { useMoney } from "@/components/currency/CurrencyProvider";
 import type { Product, ProductVariant, ProductVariantSize } from "@/types";
 
@@ -21,11 +20,9 @@ interface ProductClientSectionProps {
   selectedVariant?: ProductVariant;
   selectedSize?: ProductVariantSize;
   colorSoldOut: boolean;
-  // Número da loja (Configurações) — sem ele, o botão de WhatsApp não aparece.
-  whatsappNumber?: string;
 }
 
-export const ProductClientSection = ({ product, selectedVariant, selectedSize, colorSoldOut, whatsappNumber }: ProductClientSectionProps) => {
+export const ProductClientSection = ({ product, selectedVariant, selectedSize, colorSoldOut }: ProductClientSectionProps) => {
   const [qty, setQty]     = useState(1);
   const [adding, setAdding] = useState(false);
   // Preço na moeda escolhida no header (USD/BRL) — ver CurrencyProvider.
@@ -161,27 +158,6 @@ export const ProductClientSection = ({ product, selectedVariant, selectedSize, c
     </div>
   );
 
-  // ── Botão WhatsApp (igual Loja Ocampos) — mensagem já com produto,
-  // cor/tamanho, quantidade e valor ───────────────────────────────────────
-  const whatsappBtn = product.allow_whatsapp && whatsappNumber && (
-    <a
-      href={generateProductPurchaseWhatsAppLink({
-        productName: product.name,
-        colorName:   selectedVariant?.color_name,
-        size:        selectedSize?.size,
-        quantity:    qty,
-        total:       result.total,
-        storePhone:  whatsappNumber,
-      })}
-      target="_blank"
-      rel="noopener noreferrer"
-      className="flex items-center justify-center gap-2 w-full py-3 rounded-xl border border-whatsapp/25 text-whatsapp hover:bg-whatsapp/10 hover:border-whatsapp/40 transition-all text-sm font-semibold"
-    >
-      <MessageCircle size={17} />
-      Comprar via WhatsApp
-    </a>
-  );
-
   // ── Selos: escolher / pagar / receber ───────────────────────────────────
   const stepsRow = (
     <div className="grid grid-cols-3 gap-2 pt-3 border-t border-dark-border">
@@ -205,7 +181,6 @@ export const ProductClientSection = ({ product, selectedVariant, selectedSize, c
       <div className="space-y-4">
         {priceBlock}
         <Button variant="secondary" fullWidth size="lg" disabled>Produto indisponível</Button>
-        {whatsappBtn}
         {stepsRow}
       </div>
     );
@@ -216,7 +191,6 @@ export const ProductClientSection = ({ product, selectedVariant, selectedSize, c
       <div className="space-y-4">
         {priceBlock}
         <Button variant="secondary" fullWidth size="lg" disabled>Quantidade máxima no carrinho</Button>
-        {whatsappBtn}
         {stepsRow}
       </div>
     );
@@ -281,8 +255,6 @@ export const ProductClientSection = ({ product, selectedVariant, selectedSize, c
           ? "Adicionar ao carrinho"
           : `Adicionar ${qty} unidades — ${fmt(result.total)}`}
       </Button>
-
-      {whatsappBtn}
 
       {/* Tabela de preço por quantidade (depois do botão de compra, igual
           Loja Ocampos). Linha da quantidade atual fica destacada. */}
