@@ -12,8 +12,8 @@ const inter = Inter({
 
 export const metadata: Metadata = {
   title: {
-    default: "PYimports",
-    template: "%s | PYimports",
+    default: "Zelman Import",
+    template: "%s | Zelman Import",
   },
   description: "Loja premium com produtos de alta qualidade.",
   robots: { index: false, follow: false },
