@@ -172,20 +172,23 @@ export function CartDrawer() {
               <span className="text-sm text-muted">Total:</span>
               <span className="text-lg font-bold text-dark-text">{formatCurrency(subtotal + insuranceTotal)}</span>
             </div>
-            <div className="flex gap-2.5">
-              <Link
-                href={routes.carrinho}
-                onClick={closeDrawer}
-                className="flex-1 inline-flex items-center justify-center px-4 py-2.5 text-sm font-medium rounded-full border border-dark-border-light text-dark-text hover:border-accent hover:text-accent transition-colors"
-              >
-                Ver carrinho
-              </Link>
+            {/* Celular (painel estreito): "Finalizar compra" em linha inteira,
+                baixo e sem quebrar texto, com "Ver carrinho" como link
+                discreto embaixo. A partir do sm, os dois lado a lado. */}
+            <div className="flex flex-col sm:flex-row-reverse gap-2 sm:gap-2.5">
               <Link
                 href={routes.checkout}
                 onClick={closeDrawer}
-                className="flex-1 inline-flex items-center justify-center px-4 py-2.5 text-sm font-semibold rounded-full bg-accent text-dark-bg hover:bg-accent-light transition-colors"
+                className="sm:flex-1 inline-flex items-center justify-center h-10 px-4 text-sm font-semibold whitespace-nowrap rounded-full bg-accent text-dark-bg hover:bg-accent-light transition-colors"
               >
                 Finalizar compra
+              </Link>
+              <Link
+                href={routes.carrinho}
+                onClick={closeDrawer}
+                className="sm:flex-1 inline-flex items-center justify-center h-8 sm:h-10 px-4 text-xs sm:text-sm font-medium whitespace-nowrap text-muted sm:text-dark-text underline underline-offset-2 sm:no-underline sm:rounded-full sm:border sm:border-dark-border-light hover:text-accent sm:hover:border-accent transition-colors"
+              >
+                Ver carrinho
               </Link>
             </div>
           </div>

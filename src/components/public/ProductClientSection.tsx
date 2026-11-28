@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect } from "react";
 import {
-  ShoppingCart, Plus, Minus, CheckCircle2, Tag, Sparkles, AlertCircle,
+  ShoppingCart, Plus, Minus, Loader2, Tag, Sparkles, AlertCircle,
 } from "lucide-react";
 import { Button } from "@/components/common/Button";
 import { useCartStore } from "@/store/cart-store";
@@ -23,7 +23,7 @@ interface ProductClientSectionProps {
 
 export const ProductClientSection = ({ product, selectedVariant, selectedSize, colorSoldOut }: ProductClientSectionProps) => {
   const [qty, setQty]     = useState(1);
-  const [added, setAdded] = useState(false);
+  const [adding, setAdding] = useState(false);
   const [sizeWarning, setSizeWarning] = useState(false);
   const { addItem, items } = useCartStore();
   const openDrawer = useCartDrawerStore((s) => s.openDrawer);
@@ -79,6 +79,7 @@ export const ProductClientSection = ({ product, selectedVariant, selectedSize, c
   // cart-store recalcula price_pix com calculateQuantityDiscountPrice a cada
   // mudança de quantidade, garantindo consistência.
   const handleAdd = () => {
+    if (adding) return;
     if (hasVariants && (!selectedVariant || !selectedSize)) {
       setSizeWarning(true);
       return;
@@ -105,9 +106,13 @@ export const ProductClientSection = ({ product, selectedVariant, selectedSize, c
       variant_sku:        selectedSize?.sku,
     });
     setQty(1);
-    setAdded(true);
-    openDrawer();
-    setTimeout(() => setAdded(false), 2000);
+    // Botão gira ("Adicionando...") antes de abrir o carrinho lateral —
+    // igual à Loja Ocampos. O item já entrou no carrinho.
+    setAdding(true);
+    setTimeout(() => {
+      setAdding(false);
+      openDrawer();
+    }, 750);
   };
 
   // ── Bloco de preço — atualiza em tempo real a cada mudança de qty ────────
@@ -236,15 +241,16 @@ export const ProductClientSection = ({ product, selectedVariant, selectedSize, c
 
       {/* CTA */}
       <Button
-        variant={added ? "secondary" : "accent"}
+        variant="accent"
         fullWidth
         size="lg"
         onClick={handleAdd}
-        leftIcon={added ? <CheckCircle2 size={18} /> : <ShoppingCart size={18} />}
+        disabled={adding}
+        leftIcon={adding ? <Loader2 size={18} className="animate-spin" /> : <ShoppingCart size={18} />}
         className="shadow-[0_6px_24px_rgba(59, 130, 246,0.3)]"
       >
-        {added
-          ? "Adicionado ao carrinho!"
+        {adding
+          ? "Adicionando..."
           : qty === 1
           ? "Adicionar ao carrinho"
           : `Adicionar ${qty} unidades — ${formatCurrency(result.total)}`}

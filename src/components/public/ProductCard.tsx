@@ -2,7 +2,7 @@
 
 import React from "react";
 import Image from "next/image";
-import { ShoppingBag, PackageCheck, Clock } from "lucide-react";
+import { ShoppingBag, PackageCheck, Clock, Loader2 } from "lucide-react";
 import type { Product } from "@/types";
 import { FULFILLMENT_TYPE_LABELS } from "@/types";
 import { Badge } from "@/components/common/Badge";
@@ -13,6 +13,10 @@ import { useCartDrawerStore } from "@/store/cart-drawer-store";
 import { resolveBasePrice } from "@/lib/pricing";
 import { ProductBadge } from "@/components/shared/ProductBadge";
 
+// Tempo que o botão fica girando ("Adicionando...") antes de abrir o
+// carrinho lateral — igual à Loja Ocampos. O item entra no carrinho na hora.
+const ADD_TO_CART_DELAY_MS = 750;
+
 interface ProductCardProps {
   product: Product;
   showCategory?: boolean;
@@ -21,6 +25,7 @@ interface ProductCardProps {
 export const ProductCard = ({ product, showCategory = false }: ProductCardProps) => {
   const addItem = useCartStore((s) => s.addItem);
   const openDrawer = useCartDrawerStore((s) => s.openDrawer);
+  const [adding, setAdding] = React.useState(false);
 
   const mainImage = product.media?.find((m) => m.is_main && m.type === "image");
   const cardImageShown = mainImage?.url;
@@ -31,7 +36,7 @@ export const ProductCard = ({ product, showCategory = false }: ProductCardProps)
     product.price_promotional > pixPrice;
 
   const handleAddToCart = () => {
-    if (product.availability === "out_of_stock") return;
+    if (product.availability === "out_of_stock" || adding) return;
     const baseUnitPrice = resolveBasePrice(product);
     addItem({
       product_id:     product.id,
@@ -47,7 +52,11 @@ export const ProductCard = ({ product, showCategory = false }: ProductCardProps)
       track_stock:    product.track_stock,
       stock:          product.stock,
     });
-    openDrawer();
+    setAdding(true);
+    setTimeout(() => {
+      setAdding(false);
+      openDrawer();
+    }, ADD_TO_CART_DELAY_MS);
   };
 
   return (
@@ -174,13 +183,15 @@ export const ProductCard = ({ product, showCategory = false }: ProductCardProps)
           size="sm"
           fullWidth
           onClick={handleAddToCart}
-          disabled={product.availability === "out_of_stock"}
-          leftIcon={<ShoppingBag size={13} />}
+          disabled={product.availability === "out_of_stock" || adding}
+          leftIcon={adding ? <Loader2 size={13} className="animate-spin" /> : <ShoppingBag size={13} />}
           className="mt-auto bg-whatsapp text-dark-bg font-bold border-0 hover:bg-whatsapp-dark
             shadow-[0_4px_16px_rgba(37,211,102,0.25)] hover:shadow-[0_6px_24px_rgba(37,211,102,0.4)]"
         >
           {product.availability === "out_of_stock"
             ? "Indisponível"
+            : adding
+            ? "Adicionando..."
             : "Adicionar"}
         </Button>
       </div>
