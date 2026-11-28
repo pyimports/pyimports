@@ -9,10 +9,10 @@ interface Props {
 export const MaintenanceScreen = ({ whatsappLink }: Props) => (
   <div className="min-h-screen flex flex-col items-center justify-center px-4 text-center bg-dark-bg">
     <Image
-      src="/logo-pyimports-light.png"
-      alt="PY Imports"
-      width={866}
-      height={288}
+      src="/nova-logo-zelman.webp"
+      alt="Zelman Import"
+      width={960}
+      height={320}
       unoptimized
       priority
       className="h-14 w-auto object-contain mb-8"

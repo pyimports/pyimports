@@ -145,13 +145,13 @@ export const PublicNavbar = ({ categories, announcements = [] }: Props) => {
             {/* Logo */}
             <Link href={routes.home} className="flex items-center flex-shrink-0 justify-self-center">
               <Image
-                src="/logo-pyimports-light.png"
-                alt="PY Imports"
-                width={866}
-                height={288}
+                src="/nova-logo-zelman.webp"
+                alt="Zelman Import"
+                width={960}
+                height={320}
                 priority
                 unoptimized
-                className="h-10 md:h-12 w-auto object-contain transition-transform duration-300 hover:scale-105"
+                className="h-11 md:h-[52px] w-auto object-contain transition-transform duration-300 hover:scale-105"
               />
             </Link>
 

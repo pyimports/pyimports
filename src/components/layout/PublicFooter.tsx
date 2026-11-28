@@ -30,10 +30,10 @@ export const PublicFooter = ({ categories, whatsappNumber }: Props) => (
         <div className="col-span-1 md:col-span-2">
           <Link href={routes.home} className="inline-block mb-5">
             <Image
-              src="/logo-pyimports-light.png"
-              alt="PY Imports"
-              width={866}
-              height={288}
+              src="/nova-logo-zelman.webp"
+              alt="Zelman Import"
+              width={960}
+              height={320}
               unoptimized
               className="h-10 w-auto object-contain opacity-90 hover:opacity-100 transition-opacity"
             />
