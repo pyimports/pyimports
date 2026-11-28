@@ -2,6 +2,8 @@
 
 import React from "react";
 import Image from "next/image";
+import Link from "next/link";
+import { routes } from "@/lib/routes";
 import { ShoppingBag, PackageCheck, Clock, Loader2 } from "lucide-react";
 import type { Product } from "@/types";
 import { FULFILLMENT_TYPE_LABELS } from "@/types";
@@ -72,6 +74,10 @@ export const ProductCard = ({ product, showCategory = false }: ProductCardProps)
       {/* Topo com brilho sutil no hover */}
       <div className="absolute top-0 left-8 right-8 h-px bg-gradient-to-r from-transparent via-accent/0 to-transparent group-hover:via-accent/40 transition-all duration-500 z-10" />
 
+      {/* Clicar na imagem ou no texto abre a página do produto. O botão
+          "Adicionar" fica FORA dos <Link> (botão dentro de <a> é HTML
+          inválido e o clique navegaria junto). */}
+      <Link href={routes.produto(product.slug)} className="contents" aria-label={product.name}>
       {/* Image — proporção 4:5 para mais presença visual */}
       <div className="relative aspect-[4/5] bg-dark-alt overflow-hidden">
         {/* Selo/badge customizado — posição/tamanho livres, configurados no
@@ -154,9 +160,11 @@ export const ProductCard = ({ product, showCategory = false }: ProductCardProps)
           </div>
         )}
       </div>
+      </Link>
 
       {/* Content */}
       <div className="flex flex-col flex-1 p-3 sm:p-4 gap-1.5">
+        <Link href={routes.produto(product.slug)} className="flex flex-col gap-1.5">
         {showCategory && product.category && (
           <span className="text-[10px] text-accent/70 font-bold uppercase tracking-widest">
             {product.category.name}
@@ -181,6 +189,8 @@ export const ProductCard = ({ product, showCategory = false }: ProductCardProps)
             <p className="text-[11px] text-muted tabular-nums mt-0.5">{alt(pixPrice)}</p>
           )}
         </div>
+
+        </Link>
 
         <Button
           size="sm"
