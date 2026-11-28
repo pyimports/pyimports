@@ -173,15 +173,13 @@ export const ProductCard = ({ product, showCategory = false }: ProductCardProps)
 
         {/* Preço — Pix em destaque, cartão como referência abaixo */}
         <div className="mt-2">
-          <span className="text-base sm:text-xl font-bold text-dark-text tracking-tight">
+          <span className="text-base sm:text-xl font-bold text-accent tracking-tight">
             {fmt(pixPrice)}
           </span>
+          <span className="text-[11px] text-muted ml-1">no Pix</span>
           {alt(pixPrice) && (
             <p className="text-[11px] text-muted tabular-nums mt-0.5">{alt(pixPrice)}</p>
           )}
-          <p className="text-[11px] text-muted/70 mt-0.5">
-            ou {fmt(product.price_card)} no cartão
-          </p>
         </div>
 
         <Button

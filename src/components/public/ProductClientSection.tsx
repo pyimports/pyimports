@@ -2,12 +2,14 @@
 
 import React, { useState, useEffect } from "react";
 import {
-  ShoppingCart, Plus, Minus, Loader2, Tag, Sparkles, AlertCircle,
+  ShoppingCart, Plus, Minus, Loader2, Tag, AlertCircle, MessageCircle,
+  MousePointerClick, QrCode, Truck,
 } from "lucide-react";
 import { Button } from "@/components/common/Button";
 import { useCartStore } from "@/store/cart-store";
 import { useCartDrawerStore } from "@/store/cart-drawer-store";
-import { resolveBasePrice, calculateQuantityDiscountPrice } from "@/lib/pricing";
+import { resolveBasePrice, calculateQuantityDiscountPrice, buildQuantityPriceOptions } from "@/lib/pricing";
+import { generateProductPurchaseWhatsAppLink } from "@/lib/whatsapp";
 import { useMoney } from "@/components/currency/CurrencyProvider";
 import type { Product, ProductVariant, ProductVariantSize } from "@/types";
 
@@ -19,9 +21,11 @@ interface ProductClientSectionProps {
   selectedVariant?: ProductVariant;
   selectedSize?: ProductVariantSize;
   colorSoldOut: boolean;
+  // Número da loja (Configurações) — sem ele, o botão de WhatsApp não aparece.
+  whatsappNumber?: string;
 }
 
-export const ProductClientSection = ({ product, selectedVariant, selectedSize, colorSoldOut }: ProductClientSectionProps) => {
+export const ProductClientSection = ({ product, selectedVariant, selectedSize, colorSoldOut, whatsappNumber }: ProductClientSectionProps) => {
   const [qty, setQty]     = useState(1);
   const [adding, setAdding] = useState(false);
   // Preço na moeda escolhida no header (USD/BRL) — ver CurrencyProvider.
@@ -67,11 +71,7 @@ export const ProductClientSection = ({ product, selectedVariant, selectedSize, c
     discountPerLevel: hasTiers ? 10 : 0,
   });
 
-  // Preço cartão (sem desconto por quantidade — benefício exclusivo Pix)
-  const totalCard = product.price_card * qty;
 
-  // Economia Pix vs cartão
-  const pixVsCardSavings = (product.price_card - result.unitPrice) * qty;
 
   const variantImage = selectedVariant?.media.find((m) => m.is_main) ?? selectedVariant?.media[0];
   const mainImage = product.media?.find((m) => m.type === "image" && m.is_main) ?? product.media?.[0];
@@ -122,23 +122,13 @@ export const ProductClientSection = ({ product, selectedVariant, selectedSize, c
     <div className="pl-4 border-l-2 border-accent/60 py-3 pr-5 bg-dark-surface/60 rounded-r-2xl border border-dark-border space-y-1.5">
 
       {/* Preço PIX total */}
-      <div className="flex items-baseline gap-2">
+      <div className="flex items-baseline gap-2 flex-wrap">
         <span className="text-3xl font-bold text-accent">{fmt(result.total)}</span>
-        <span className="text-sm text-muted font-medium">no Pix</span>
+        <span className="text-sm text-muted font-medium whitespace-nowrap">no Pix</span>
       </div>
       {alt(result.total) && (
-        <p className="text-xs text-muted tabular-nums -mt-1">{alt(result.total)}</p>
+        <p className="text-sm text-muted tabular-nums">{alt(result.total)}</p>
       )}
-
-      {/* Economia Pix vs cartão */}
-      {pixVsCardSavings > 0 && (
-        <p className="text-sm text-success font-medium">
-          Economize {fmt(pixVsCardSavings)} pagando no Pix
-        </p>
-      )}
-
-      {/* Preço cartão */}
-      <p className="text-sm text-muted">{fmt(totalCard)} no cartão de crédito</p>
 
       {/* Detalhes quando qty > 1 */}
       {qty > 1 && (
@@ -171,11 +161,52 @@ export const ProductClientSection = ({ product, selectedVariant, selectedSize, c
     </div>
   );
 
+  // ── Botão WhatsApp (igual Loja Ocampos) — mensagem já com produto,
+  // cor/tamanho, quantidade e valor ───────────────────────────────────────
+  const whatsappBtn = product.allow_whatsapp && whatsappNumber && (
+    <a
+      href={generateProductPurchaseWhatsAppLink({
+        productName: product.name,
+        colorName:   selectedVariant?.color_name,
+        size:        selectedSize?.size,
+        quantity:    qty,
+        total:       result.total,
+        storePhone:  whatsappNumber,
+      })}
+      target="_blank"
+      rel="noopener noreferrer"
+      className="flex items-center justify-center gap-2 w-full py-3 rounded-xl border border-whatsapp/25 text-whatsapp hover:bg-whatsapp/10 hover:border-whatsapp/40 transition-all text-sm font-semibold"
+    >
+      <MessageCircle size={17} />
+      Comprar via WhatsApp
+    </a>
+  );
+
+  // ── Selos: escolher / pagar / receber ───────────────────────────────────
+  const stepsRow = (
+    <div className="grid grid-cols-3 gap-2 pt-3 border-t border-dark-border">
+      {[
+        { icon: MousePointerClick, label: "Escolha o produto" },
+        { icon: QrCode,            label: "Pague no site via Pix" },
+        { icon: Truck,             label: "Receba em casa" },
+      ].map(({ icon: Icon, label }) => (
+        <div key={label} className="flex flex-col items-center text-center gap-1.5">
+          <div className="w-10 h-10 rounded-full bg-accent-dim flex items-center justify-center">
+            <Icon size={18} className="text-accent" />
+          </div>
+          <span className="text-[11px] text-muted font-medium leading-tight">{label}</span>
+        </div>
+      ))}
+    </div>
+  );
+
   if (!isAvailable) {
     return (
       <div className="space-y-4">
         {priceBlock}
         <Button variant="secondary" fullWidth size="lg" disabled>Produto indisponível</Button>
+        {whatsappBtn}
+        {stepsRow}
       </div>
     );
   }
@@ -185,6 +216,8 @@ export const ProductClientSection = ({ product, selectedVariant, selectedSize, c
       <div className="space-y-4">
         {priceBlock}
         <Button variant="secondary" fullWidth size="lg" disabled>Quantidade máxima no carrinho</Button>
+        {whatsappBtn}
+        {stepsRow}
       </div>
     );
   }
@@ -232,18 +265,6 @@ export const ProductClientSection = ({ product, selectedVariant, selectedSize, c
         </div>
       )}
 
-      {/* Frase explicativa */}
-      {hasTiers && (
-        <div className="flex items-start gap-1.5 rounded-xl border border-dark-border bg-dark-surface/50 px-3 py-2.5">
-          <Sparkles size={12} className="text-accent flex-shrink-0 mt-0.5" />
-          <p className="text-xs text-muted leading-snug">
-            Cada caixa fica{" "}
-            <span className="font-semibold text-accent">{fmt(10)}</span>{" "}
-            mais barata por nível de quantidade.
-          </p>
-        </div>
-      )}
-
       {/* CTA */}
       <Button
         variant="accent"
@@ -260,6 +281,40 @@ export const ProductClientSection = ({ product, selectedVariant, selectedSize, c
           ? "Adicionar ao carrinho"
           : `Adicionar ${qty} unidades — ${fmt(result.total)}`}
       </Button>
+
+      {whatsappBtn}
+
+      {/* Tabela de preço por quantidade (depois do botão de compra, igual
+          Loja Ocampos). Linha da quantidade atual fica destacada. */}
+      {hasTiers && (
+        <div className="rounded-xl border border-dark-border overflow-hidden">
+          <div className="grid grid-cols-3 bg-dark-alt px-4 py-2 text-[11px] font-bold text-muted uppercase tracking-wider">
+            <span>Quantidade</span>
+            <span className="text-center">Preço/un.</span>
+            <span className="text-right">Desconto</span>
+          </div>
+          {buildQuantityPriceOptions(basePrice, product.price_tiers).map((opt, i, arr) => {
+            const nextQty = arr[i + 1]?.quantity;
+            const label = nextQty
+              ? (nextQty - 1 > opt.quantity ? `${opt.quantity} a ${nextQty - 1}` : String(opt.quantity))
+              : `${opt.quantity}+`;
+            const unitDiscount = basePrice - opt.unitPrice;
+            const isActiveRow = qty >= opt.quantity && (!nextQty || qty < nextQty);
+            return (
+              <div
+                key={opt.quantity}
+                className={["grid grid-cols-3 items-center px-4 py-2.5 text-sm border-t border-dark-border", isActiveRow ? "bg-accent-dim" : ""].join(" ")}
+              >
+                <span className="text-dark-text font-medium">{label}</span>
+                <span className="text-center text-accent font-semibold">{fmt(opt.unitPrice)}</span>
+                <span className="text-right text-muted">{unitDiscount > 0 ? `-${fmt(unitDiscount)}` : "—"}</span>
+              </div>
+            );
+          })}
+        </div>
+      )}
+
+      {stepsRow}
     </div>
   );
 };

@@ -8,6 +8,7 @@ import { Container } from "@/components/common/SectionHeader";
 import { getProductBySlug as dbGetProductBySlug, getRelatedProducts as dbGetRelatedProducts } from "@/lib/db/products";
 import { getProductBySlug as mockGetProductBySlug, getRelatedProducts as mockGetRelatedProducts } from "@/data/mock-products";
 import { routes } from "@/lib/routes";
+import { getPublicStoreSettings } from "@/lib/db/settings";
 import type { Product } from "@/types";
 
 interface Props {
@@ -46,6 +47,8 @@ export default async function ProdutoPage({ params }: Props) {
     related = mockGetRelatedProducts(product.id, product.category_id);
   }
 
+  const settings = await getPublicStoreSettings();
+
   return (
     <div className="py-16">
       <Container>
@@ -70,17 +73,45 @@ export default async function ProdutoPage({ params }: Props) {
 
         {/* Galeria + seletor de cor/tamanho + compra — tudo client-side pra
             trocar de cor sem reload (ver ProductPdpClient) */}
-        <ProductPdpClient product={product} />
+        <ProductPdpClient product={product} whatsappNumber={settings.whatsapp_number} />
 
-        {/* Avisos de segurança/uso — descrição completa e especificações
-            foram removidas da página do produto, mas o aviso continua
-            aparecendo quando o produto tiver um cadastrado. */}
-        {product.warnings && (
-          <div className="flex items-start gap-3 mb-20 p-4 bg-warning/5 border border-warning/20 rounded-xl">
-            <AlertTriangle size={16} className="text-warning flex-shrink-0 mt-0.5" />
-            <p className="text-xs text-warning/90 leading-relaxed whitespace-pre-line">
-              {product.warnings}
-            </p>
+        {/* Descrição completa + especificações (igual Loja Ocampos) */}
+        {(product.description?.trim() || (product.specifications?.length ?? 0) > 0 || product.warnings) && (
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-20">
+            {product.description?.trim() && (
+              <div className="relative bg-dark-surface rounded-2xl border border-dark-border p-7 overflow-hidden">
+                <div className="absolute top-0 left-6 right-6 h-px bg-gradient-to-r from-transparent via-accent/20 to-transparent" />
+                <h2 className="text-base font-bold text-dark-text mb-5 tracking-wide">Descrição completa</h2>
+                <p className="text-sm text-muted leading-relaxed whitespace-pre-line">{product.description}</p>
+              </div>
+            )}
+
+            {((product.specifications?.length ?? 0) > 0 || product.warnings) && (
+              <div className="relative bg-dark-surface rounded-2xl border border-dark-border p-7 overflow-hidden">
+                <div className="absolute top-0 left-6 right-6 h-px bg-gradient-to-r from-transparent via-accent/20 to-transparent" />
+                {(product.specifications?.length ?? 0) > 0 && (
+                  <>
+                    <h2 className="text-base font-bold text-dark-text mb-5 tracking-wide">Especificações</h2>
+                    <table className="w-full text-sm">
+                      <tbody>
+                        {product.specifications!.map((spec, i) => (
+                          <tr key={i} className="border-b border-dark-border/60 last:border-0">
+                            <td className="py-3 pr-4 text-muted/80 font-medium w-1/3 text-xs uppercase tracking-wide">{spec.label}</td>
+                            <td className="py-3 text-dark-text text-sm">{spec.value}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </>
+                )}
+                {product.warnings && (
+                  <div className={["flex items-start gap-3 p-4 bg-warning/5 border border-warning/20 rounded-xl", (product.specifications?.length ?? 0) > 0 ? "mt-6" : ""].join(" ")}>
+                    <AlertTriangle size={16} className="text-warning flex-shrink-0 mt-0.5" />
+                    <p className="text-xs text-warning/90 leading-relaxed whitespace-pre-line">{product.warnings}</p>
+                  </div>
+                )}
+              </div>
+            )}
           </div>
         )}
 
