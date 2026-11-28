@@ -9,7 +9,7 @@ import { Badge } from "@/components/common/Badge";
 import { Button } from "@/components/common/Button";
 import { formatCurrency } from "@/lib/formatters";
 import { useCartStore } from "@/store/cart-store";
-import { useToastStore } from "@/store/toast-store";
+import { useCartDrawerStore } from "@/store/cart-drawer-store";
 import { resolveBasePrice } from "@/lib/pricing";
 import { ProductBadge } from "@/components/shared/ProductBadge";
 
@@ -20,7 +20,7 @@ interface ProductCardProps {
 
 export const ProductCard = ({ product, showCategory = false }: ProductCardProps) => {
   const addItem = useCartStore((s) => s.addItem);
-  const showToast = useToastStore((s) => s.show);
+  const openDrawer = useCartDrawerStore((s) => s.openDrawer);
 
   const mainImage = product.media?.find((m) => m.is_main && m.type === "image");
   const cardImageShown = mainImage?.url;
@@ -47,7 +47,7 @@ export const ProductCard = ({ product, showCategory = false }: ProductCardProps)
       track_stock:    product.track_stock,
       stock:          product.stock,
     });
-    showToast(product.name);
+    openDrawer();
   };
 
   return (

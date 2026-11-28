@@ -6,6 +6,7 @@ import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { ShoppingCart, Menu, X, ChevronRight } from "lucide-react";
 import { useCartStore } from "@/store/cart-store";
+import { useCartDrawerStore } from "@/store/cart-drawer-store";
 import { routes } from "@/lib/routes";
 import { AnnouncementBell } from "@/components/layout/AnnouncementBell";
 import { ProductSearchBar } from "@/components/layout/ProductSearchBar";
@@ -28,6 +29,7 @@ export const PublicNavbar = ({ categories, announcements = [], whatsappNumber, w
   const [scrolled,  setScrolled]  = useState(false);
   const [menuOpen,  setMenuOpen]  = useState(false);
   const itemCount = useCartStore((s) => s.getItemCount());
+  const openCartDrawer = useCartDrawerStore((s) => s.openDrawer);
   const pathname  = usePathname();
 
   const navLinks: NavLink[] = [
@@ -129,9 +131,10 @@ export const PublicNavbar = ({ categories, announcements = [], whatsappNumber, w
               {/* Avisos e promoções */}
               <AnnouncementBell announcements={announcements} />
 
-              {/* Carrinho */}
-              <Link
-                href={routes.carrinho}
+              {/* Carrinho — abre o carrinho lateral (CartDrawer) */}
+              <button
+                type="button"
+                onClick={openCartDrawer}
                 aria-label="Carrinho de compras"
                 className="relative flex items-center justify-center w-11 h-11 rounded-xl bg-dark-surface border border-dark-border text-dark-text/70 hover:text-accent hover:border-accent/50 hover:shadow-[0_0_16px_rgba(59, 130, 246,0.25)] transition-all duration-200"
               >
@@ -141,7 +144,7 @@ export const PublicNavbar = ({ categories, announcements = [], whatsappNumber, w
                     {itemCount > 9 ? "9+" : itemCount}
                   </span>
                 )}
-              </Link>
+              </button>
 
               {/* Hambúrguer mobile */}
               <button

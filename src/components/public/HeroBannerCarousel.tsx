@@ -57,15 +57,17 @@ export const HeroBannerCarousel = ({ banners }: HeroBannerCarouselProps) => {
 
   return (
     /*
-     * aspect-[16/9]  → proporção 1280×720 em mobile — faixa curta, não domina a tela
-     * sm:aspect-[3/1] → proporção 1800×600 em desktop — mesma ideia, mais larga
-     * Contido dentro do Container da Home (não é full-bleed) e com cantos
-     * arredondados, igual aos outros cards do site. Essas são as mesmas
-     * proporções usadas no BannerPreview do admin, garantindo que o que você
-     * vê no admin é idêntico ao site publicado.
+     * Full-bleed (mesmo formato da Loja Ocampos): o banner ocupa 100% da
+     * largura da tela, encostado nas laterais, sem cantos arredondados nem
+     * borda — tanto no celular quanto no desktop. Faixa baixa pra não
+     * dominar a tela:
+     *   aspect-[2/1]     → celular
+     *   sm:aspect-[3/1]  → tablet
+     *   lg:aspect-[30/7] → desktop
+     * As mesmas proporções são usadas no BannerPreview do admin.
      */
     <section
-      className="relative aspect-[16/9] sm:aspect-[3/1] overflow-hidden select-none rounded-2xl border border-dark-border"
+      className="relative w-full aspect-[2/1] sm:aspect-[3/1] lg:aspect-[30/7] overflow-hidden select-none"
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
       onTouchStart={handleTouchStart}
@@ -80,6 +82,9 @@ export const HeroBannerCarousel = ({ banners }: HeroBannerCarouselProps) => {
             "absolute inset-0 transition-opacity duration-700",
             i === current ? "opacity-100" : "opacity-0 pointer-events-none",
           ].join(" ")}
+          // Camada própria já pintada: no Safari do iPhone o banner que
+          // surgia por esmaecimento às vezes ficava branco.
+          style={{ willChange: "opacity", transform: "translateZ(0)", WebkitBackfaceVisibility: "hidden", backfaceVisibility: "hidden" }}
         >
           <BannerSlide
             imageUrl={b.image_url}
@@ -103,7 +108,7 @@ export const HeroBannerCarousel = ({ banners }: HeroBannerCarouselProps) => {
       {total > 1 && (
         <>
           {/* Indicadores / dots */}
-          <div className="absolute bottom-5 sm:bottom-7 left-0 right-0 z-20 flex justify-center gap-2">
+          <div className="absolute bottom-3 sm:bottom-5 left-0 right-0 z-20 flex justify-center gap-2">
             {banners.map((_, i) => (
               <button
                 key={i}

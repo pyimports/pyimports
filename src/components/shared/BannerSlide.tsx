@@ -79,7 +79,8 @@ export const BannerSlide = ({
     height: "100%",
     objectFit: "cover",
     objectPosition: `${desktopPosX}% ${desktopPosY}%`,
-    transform: `scale(${desktopScale})`,
+    transform: `scale(${desktopScale}) translateZ(0)`,
+    backfaceVisibility: "hidden",
     transformOrigin: `${desktopPosX}% ${desktopPosY}%`,
   };
 
@@ -88,7 +89,8 @@ export const BannerSlide = ({
     height: "100%",
     objectFit: "cover",
     objectPosition: `${effMobilePosX}% ${effMobilePosY}%`,
-    transform: `scale(${effMobileScale})`,
+    transform: `scale(${effMobileScale}) translateZ(0)`,
+    backfaceVisibility: "hidden",
     transformOrigin: `${effMobilePosX}% ${effMobilePosY}%`,
   };
 
@@ -97,13 +99,13 @@ export const BannerSlide = ({
       {/* Imagem desktop */}
       <div className={desktopWrapClass}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={imageUrl} alt={title ?? "Banner"} style={desktopImgStyle} />
+        <img src={imageUrl} alt={title ?? "Banner"} style={desktopImgStyle} loading="eager" decoding="sync" draggable={false} />
       </div>
 
       {/* Imagem mobile */}
       <div className={mobileWrapClass}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={effMobileImage} alt={title ?? "Banner"} style={mobileImgStyle} />
+        <img src={effMobileImage} alt={title ?? "Banner"} style={mobileImgStyle} loading="eager" decoding="sync" draggable={false} />
       </div>
 
       {/* Overlay de legibilidade — só quando há título/subtítulo por cima da

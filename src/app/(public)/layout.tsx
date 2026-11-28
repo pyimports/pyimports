@@ -2,7 +2,7 @@ import React from "react";
 import { PublicNavbar } from "@/components/layout/PublicNavbar";
 import { PublicFooter } from "@/components/layout/PublicFooter";
 import { WhatsAppButton } from "@/components/layout/WhatsAppButton";
-import { CartToast } from "@/components/public/CartToast";
+import { CartDrawer } from "@/components/public/CartDrawer";
 import { CartSettingsSync } from "@/components/public/CartSettingsSync";
 import { MaintenanceScreen } from "@/components/public/MaintenanceScreen";
 import { getTopLevelCategories as dbGetTopLevelCategories } from "@/lib/db/categories";
@@ -52,7 +52,7 @@ export default async function PublicLayout({
       <main className="flex-1 pt-24">{children}</main>
       <PublicFooter categories={categories} whatsappNumber={settings.whatsapp_number} />
       <WhatsAppButton phone={settings.whatsapp_number} message={settings.whatsapp_default_message} />
-      <CartToast />
+      <CartDrawer />
       <CartSettingsSync insurancePercentage={settings.insurance_percentage} />
     </>
   );

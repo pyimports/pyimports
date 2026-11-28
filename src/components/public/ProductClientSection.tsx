@@ -6,7 +6,7 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/common/Button";
 import { useCartStore } from "@/store/cart-store";
-import { useToastStore } from "@/store/toast-store";
+import { useCartDrawerStore } from "@/store/cart-drawer-store";
 import { resolveBasePrice, calculateQuantityDiscountPrice } from "@/lib/pricing";
 import { formatCurrency } from "@/lib/formatters";
 import type { Product, ProductVariant, ProductVariantSize } from "@/types";
@@ -26,7 +26,7 @@ export const ProductClientSection = ({ product, selectedVariant, selectedSize, c
   const [added, setAdded] = useState(false);
   const [sizeWarning, setSizeWarning] = useState(false);
   const { addItem, items } = useCartStore();
-  const showToast = useToastStore((s) => s.show);
+  const openDrawer = useCartDrawerStore((s) => s.openDrawer);
 
   const hasVariants = !!product.variants?.length;
   // Cor tem estoque, mas o cliente ainda não escolheu em qual tamanho —
@@ -106,7 +106,7 @@ export const ProductClientSection = ({ product, selectedVariant, selectedSize, c
     });
     setQty(1);
     setAdded(true);
-    showToast(product.name);
+    openDrawer();
     setTimeout(() => setAdded(false), 2000);
   };
 

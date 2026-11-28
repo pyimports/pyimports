@@ -1,7 +1,7 @@
 import { PublicNavbar } from "@/components/layout/PublicNavbar";
 import { PublicFooter } from "@/components/layout/PublicFooter";
 import { WhatsAppButton } from "@/components/layout/WhatsAppButton";
-import { CartToast } from "@/components/public/CartToast";
+import { CartDrawer } from "@/components/public/CartDrawer";
 import { CartSettingsSync } from "@/components/public/CartSettingsSync";
 import { MaintenanceScreen } from "@/components/public/MaintenanceScreen";
 import { ProductCard } from "@/components/public/ProductCard";
@@ -70,13 +70,14 @@ export default async function HomePage() {
         whatsappMessage={settings.whatsapp_default_message}
       />
       <main className="pt-24">
+        {/* Banner fora do Container: ocupa a largura toda da tela */}
+        {banners.length > 0 && (
+          <div className="mt-4 sm:mt-6">
+            <HeroBannerCarousel banners={banners} />
+          </div>
+        )}
         <div className="pt-8 pb-16">
           <Container>
-            {banners.length > 0 && (
-              <div className="mb-10 sm:mb-14">
-                <HeroBannerCarousel banners={banners} />
-              </div>
-            )}
 
             <div className="mb-4 text-center">
               <h1 className="text-3xl md:text-5xl font-extrabold uppercase text-dark-text mb-2 tracking-wide">Todos os produtos</h1>
@@ -113,7 +114,7 @@ export default async function HomePage() {
       </main>
       <PublicFooter categories={categories} whatsappNumber={settings.whatsapp_number} />
       <WhatsAppButton phone={settings.whatsapp_number} message={settings.whatsapp_default_message} />
-      <CartToast />
+      <CartDrawer />
       <CartSettingsSync insurancePercentage={settings.insurance_percentage} />
     </>
   );
