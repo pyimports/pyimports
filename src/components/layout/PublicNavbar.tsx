@@ -129,21 +129,12 @@ export const PublicNavbar = ({ categories, announcements = [] }: Props) => {
         ].join(" ")}
       >
         <div className="max-w-7xl mx-auto px-4 sm:px-6">
-          {/* ── Linha 1 ── celular: grid 3 colunas (1fr | auto | 1fr) pra
-              logo ficar sempre no centro de verdade; md+: flex. */}
-          <div className="grid grid-cols-[1fr_auto_1fr] md:flex items-center h-14 gap-3 sm:gap-6">
-
-            {/* Hambúrguer — só celular, à esquerda */}
-            <button
-              className="md:hidden flex items-center justify-center justify-self-start w-11 h-11 rounded-xl bg-dark-surface border border-dark-border text-dark-text/70 hover:text-accent hover:border-accent/40 transition-all"
-              onClick={() => setMenuOpen((v) => !v)}
-              aria-label={menuOpen ? "Fechar menu" : "Abrir menu"}
-            >
-              {menuOpen ? <X size={20} /> : <Menu size={20} />}
-            </button>
+          {/* ── Linha 1 ── logo à esquerda | busca no meio (ocupa o espaço
+              livre) | carrinho (+ hambúrguer no celular) à direita. */}
+          <div className="flex items-center h-14 gap-2 sm:gap-3 md:gap-6">
 
             {/* Logo */}
-            <Link href={routes.home} className="flex items-center flex-shrink-0 justify-self-center">
+            <Link href={routes.home} className="flex items-center flex-shrink-0">
               <Image
                 src="/nova-logo-zelman.webp"
                 alt="Zelman Import"
@@ -151,30 +142,33 @@ export const PublicNavbar = ({ categories, announcements = [] }: Props) => {
                 height={320}
                 priority
                 unoptimized
-                className="h-11 md:h-[52px] w-auto object-contain transition-transform duration-300 hover:scale-105"
+                className="h-9 sm:h-11 md:h-[52px] w-auto object-contain transition-transform duration-300 hover:scale-105"
               />
             </Link>
 
-            {/* Busca — só desktop, colada na logo */}
-            <div className="hidden md:flex flex-1 max-w-3xl">
+            {/* Busca — celular e desktop, colada na logo */}
+            <div className="flex flex-1 min-w-0 md:max-w-3xl">
               <ProductSearchBar variant="inline" />
             </div>
 
             {/* Ações — direita */}
-            <div className="flex items-center gap-2 sm:gap-3 justify-self-end md:ml-auto">
+            <div className="flex items-center gap-2 sm:gap-3 flex-shrink-0 md:ml-auto">
               {showCurrency && (
                 <div className="hidden md:block mr-1">
                   <CurrencySwitcher />
                 </div>
               )}
-              <AnnouncementBell announcements={announcements} />
+              {/* Avisos — só desktop (no celular não cabe ao lado da busca) */}
+              <div className="hidden md:block">
+                <AnnouncementBell announcements={announcements} />
+              </div>
 
               {/* Carrinho — pílula com subtotal no desktop, só ícone no celular */}
               <button
                 type="button"
                 onClick={openCartDrawer}
                 aria-label="Carrinho de compras"
-                className="relative flex items-center justify-center sm:justify-start gap-2 h-11 w-11 sm:w-auto sm:pl-4 sm:pr-4 rounded-full bg-accent text-white font-semibold text-sm hover:bg-accent-light transition-colors flex-shrink-0"
+                className="relative flex items-center justify-center sm:justify-start gap-2 h-10 w-10 sm:h-11 sm:w-auto sm:pl-4 sm:pr-4 rounded-xl sm:rounded-full bg-accent text-white font-semibold text-sm hover:bg-accent-light transition-colors flex-shrink-0"
               >
                 <ShoppingCart size={17} />
                 <span className="hidden sm:inline tabular-nums">{formatCurrency(mounted ? subtotal : 0)}</span>
@@ -183,6 +177,15 @@ export const PublicNavbar = ({ categories, announcements = [] }: Props) => {
                     {itemCount > 99 ? "99+" : itemCount}
                   </span>
                 )}
+              </button>
+
+              {/* Hambúrguer — só celular, na direita */}
+              <button
+                className="md:hidden flex items-center justify-center w-10 h-10 rounded-xl bg-dark-surface border border-dark-border text-dark-text/70 hover:text-accent hover:border-accent/40 transition-all"
+                onClick={() => setMenuOpen((v) => !v)}
+                aria-label={menuOpen ? "Fechar menu" : "Abrir menu"}
+              >
+                {menuOpen ? <X size={20} /> : <Menu size={20} />}
               </button>
             </div>
           </div>
@@ -214,10 +217,6 @@ export const PublicNavbar = ({ categories, announcements = [] }: Props) => {
 
           <div className="relative bg-dark-bg border-b border-accent/10 shadow-2xl">
             <div className="max-w-7xl mx-auto px-4 py-3 space-y-1">
-              <div className="pb-2">
-                <ProductSearchBar variant="inline" />
-              </div>
-
               <p className="px-4 pt-1 pb-1.5 text-[11px] font-bold uppercase tracking-wider text-muted/70">
                 Categorias
               </p>

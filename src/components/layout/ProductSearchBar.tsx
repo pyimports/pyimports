@@ -73,15 +73,15 @@ export const ProductSearchBar = ({ variant = "icon" }: { variant?: "icon" | "inl
     const showPanel = open && searched && !loading;
     return (
       <div ref={ref} className="relative w-full">
-        <div className="flex items-center gap-2.5 h-11 px-4 rounded-full bg-dark-surface border border-dark-border focus-within:border-accent/50 transition-colors">
-          <Search size={17} className="text-muted flex-shrink-0" />
+        <div className="flex items-center gap-2 md:gap-2.5 h-10 md:h-11 px-3 md:px-4 rounded-xl md:rounded-full bg-dark-surface border border-dark-border focus-within:border-accent/50 transition-colors">
+          <Search size={16} className="text-muted flex-shrink-0" />
           <input
             ref={inputRef}
             type="text"
             value={query}
             onChange={(e) => { setQuery(e.target.value); setOpen(true); }}
             onFocus={() => setOpen(true)}
-            placeholder="Pesquisar produtos..."
+            placeholder="Buscar produtos..."
             aria-label="Pesquisar produtos"
             className="flex-1 min-w-0 bg-transparent text-sm text-dark-text placeholder:text-muted focus:outline-none"
           />
@@ -94,7 +94,7 @@ export const ProductSearchBar = ({ variant = "icon" }: { variant?: "icon" | "inl
         </div>
 
         {showPanel && (
-          <div className="absolute left-0 right-0 top-full mt-2 z-50 animate-fade-in rounded-2xl overflow-hidden bg-dark-surface border border-accent/25 shadow-[0_0_0_1px_rgba(59,130,246,0.1),0_24px_64px_rgba(0,0,0,0.55)]">
+          <div className="fixed left-3 right-3 top-[60px] md:absolute md:left-0 md:right-0 md:top-full md:mt-2 z-50 animate-fade-in rounded-2xl overflow-hidden bg-dark-surface border border-accent/25 shadow-[0_0_0_1px_rgba(59,130,246,0.1),0_24px_64px_rgba(0,0,0,0.55)]">
       {searched && !loading && (
         <div className="max-h-96 overflow-y-auto divide-y divide-dark-border">
           {results.length === 0 ? (
