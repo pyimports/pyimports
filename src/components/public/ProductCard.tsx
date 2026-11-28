@@ -7,7 +7,7 @@ import type { Product } from "@/types";
 import { FULFILLMENT_TYPE_LABELS } from "@/types";
 import { Badge } from "@/components/common/Badge";
 import { Button } from "@/components/common/Button";
-import { formatCurrency } from "@/lib/formatters";
+import { useMoney } from "@/components/currency/CurrencyProvider";
 import { useCartStore } from "@/store/cart-store";
 import { useCartDrawerStore } from "@/store/cart-drawer-store";
 import { resolveBasePrice } from "@/lib/pricing";
@@ -26,6 +26,8 @@ export const ProductCard = ({ product, showCategory = false }: ProductCardProps)
   const addItem = useCartStore((s) => s.addItem);
   const openDrawer = useCartDrawerStore((s) => s.openDrawer);
   const [adding, setAdding] = React.useState(false);
+  // Preço na moeda escolhida no header (USD/BRL) — ver CurrencyProvider.
+  const { fmt, alt } = useMoney();
 
   const mainImage = product.media?.find((m) => m.is_main && m.type === "image");
   const cardImageShown = mainImage?.url;
@@ -172,10 +174,13 @@ export const ProductCard = ({ product, showCategory = false }: ProductCardProps)
         {/* Preço — Pix em destaque, cartão como referência abaixo */}
         <div className="mt-2">
           <span className="text-base sm:text-xl font-bold text-dark-text tracking-tight">
-            {formatCurrency(pixPrice)}
+            {fmt(pixPrice)}
           </span>
+          {alt(pixPrice) && (
+            <p className="text-[11px] text-muted tabular-nums mt-0.5">{alt(pixPrice)}</p>
+          )}
           <p className="text-[11px] text-muted/70 mt-0.5">
-            ou {formatCurrency(product.price_card)} no cartão
+            ou {fmt(product.price_card)} no cartão
           </p>
         </div>
 

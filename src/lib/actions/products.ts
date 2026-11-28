@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { createServiceClient } from "@/lib/supabase/server";
 import { requireAdmin, requireAdminWrite } from "@/lib/auth/admin-guard";
 import { computeCardPrice } from "@/lib/pricing";
+import { syncUsdBaseForProduct } from "@/lib/usd/usdEngine";
 import type { PriceTier, ProductSpecification, ProductFulfillmentType } from "@/types";
 import type { Json } from "@/types/database.types";
 
@@ -200,6 +201,9 @@ export async function createProduct(
     return { error: error.message };
   }
 
+  // Preço seguindo o dólar: o preço em reais digitado vira a nova referência.
+  if (row?.id) await syncUsdBaseForProduct(row.id);
+
   revalidatePath("/admin/produtos");
   revalidatePath("/produtos/[slug]", "page");
   revalidatePath("/categoria/[slug]", "page");
@@ -272,6 +276,9 @@ export async function updateProduct(
     }
     return { error: error.message };
   }
+
+  // Preço seguindo o dólar: o preço em reais digitado vira a nova referência.
+  await syncUsdBaseForProduct(id);
 
   revalidatePath("/admin/produtos");
   revalidatePath(`/admin/produtos/${id}/editar`);

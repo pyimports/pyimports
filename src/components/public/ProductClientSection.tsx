@@ -8,7 +8,7 @@ import { Button } from "@/components/common/Button";
 import { useCartStore } from "@/store/cart-store";
 import { useCartDrawerStore } from "@/store/cart-drawer-store";
 import { resolveBasePrice, calculateQuantityDiscountPrice } from "@/lib/pricing";
-import { formatCurrency } from "@/lib/formatters";
+import { useMoney } from "@/components/currency/CurrencyProvider";
 import type { Product, ProductVariant, ProductVariantSize } from "@/types";
 
 const UNLIMITED_STOCK_CAP = 9999;
@@ -24,6 +24,8 @@ interface ProductClientSectionProps {
 export const ProductClientSection = ({ product, selectedVariant, selectedSize, colorSoldOut }: ProductClientSectionProps) => {
   const [qty, setQty]     = useState(1);
   const [adding, setAdding] = useState(false);
+  // Preço na moeda escolhida no header (USD/BRL) — ver CurrencyProvider.
+  const { fmt, alt } = useMoney();
   const [sizeWarning, setSizeWarning] = useState(false);
   const { addItem, items } = useCartStore();
   const openDrawer = useCartDrawerStore((s) => s.openDrawer);
@@ -121,34 +123,37 @@ export const ProductClientSection = ({ product, selectedVariant, selectedSize, c
 
       {/* Preço PIX total */}
       <div className="flex items-baseline gap-2">
-        <span className="text-3xl font-bold text-accent">{formatCurrency(result.total)}</span>
+        <span className="text-3xl font-bold text-accent">{fmt(result.total)}</span>
         <span className="text-sm text-muted font-medium">no Pix</span>
       </div>
+      {alt(result.total) && (
+        <p className="text-xs text-muted tabular-nums -mt-1">{alt(result.total)}</p>
+      )}
 
       {/* Economia Pix vs cartão */}
       {pixVsCardSavings > 0 && (
         <p className="text-sm text-success font-medium">
-          Economize {formatCurrency(pixVsCardSavings)} pagando no Pix
+          Economize {fmt(pixVsCardSavings)} pagando no Pix
         </p>
       )}
 
       {/* Preço cartão */}
-      <p className="text-sm text-muted">{formatCurrency(totalCard)} no cartão de crédito</p>
+      <p className="text-sm text-muted">{fmt(totalCard)} no cartão de crédito</p>
 
       {/* Detalhes quando qty > 1 */}
       {qty > 1 && (
         <div className="pt-1.5 border-t border-dark-border/40 space-y-0.5">
           <p className="text-xs text-muted">
             Preço unitário:{" "}
-            <span className="font-semibold text-dark-text">{formatCurrency(result.unitPrice)}</span>
+            <span className="font-semibold text-dark-text">{fmt(result.unitPrice)}</span>
           </p>
           <p className="text-xs text-muted">
             Total para {qty} unidades:{" "}
-            <span className="font-semibold text-dark-text">{formatCurrency(result.total)}</span>
+            <span className="font-semibold text-dark-text">{fmt(result.total)}</span>
           </p>
           {result.savings > 0 && (
             <p className="text-xs text-success font-semibold">
-              Você economiza {formatCurrency(result.savings)} neste combo
+              Você economiza {fmt(result.savings)} neste combo
             </p>
           )}
         </div>
@@ -233,7 +238,7 @@ export const ProductClientSection = ({ product, selectedVariant, selectedSize, c
           <Sparkles size={12} className="text-accent flex-shrink-0 mt-0.5" />
           <p className="text-xs text-muted leading-snug">
             Cada caixa fica{" "}
-            <span className="font-semibold text-accent">{formatCurrency(10)}</span>{" "}
+            <span className="font-semibold text-accent">{fmt(10)}</span>{" "}
             mais barata por nível de quantidade.
           </p>
         </div>
@@ -253,7 +258,7 @@ export const ProductClientSection = ({ product, selectedVariant, selectedSize, c
           ? "Adicionando..."
           : qty === 1
           ? "Adicionar ao carrinho"
-          : `Adicionar ${qty} unidades — ${formatCurrency(result.total)}`}
+          : `Adicionar ${qty} unidades — ${fmt(result.total)}`}
       </Button>
     </div>
   );

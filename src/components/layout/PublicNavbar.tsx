@@ -12,6 +12,9 @@ import { formatCurrency } from "@/lib/formatters";
 import { useBodyScrollLock } from "@/lib/useBodyScrollLock";
 import { AnnouncementBell } from "@/components/layout/AnnouncementBell";
 import { ProductSearchBar } from "@/components/layout/ProductSearchBar";
+import { CurrencySwitcher } from "@/components/currency/CurrencySwitcher";
+import { useCurrency } from "@/components/currency/CurrencyProvider";
+import { showsCurrencyUi } from "@/components/currency/currencyPaths";
 import type { Category, Announcement } from "@/types";
 
 interface Props {
@@ -43,6 +46,11 @@ export const PublicNavbar = ({ categories, announcements = [] }: Props) => {
   useEffect(() => setMounted(true), []);
 
   useBodyScrollLock(menuOpen);
+
+  // Botão USD/BRL + cotação — só com "Preço seguindo o dólar" ligado no
+  // admin e só nas páginas de vitrine (ver currencyPaths).
+  const { enabled: usdEnabled } = useCurrency();
+  const showCurrency = usdEnabled && showsCurrencyUi(pathname);
 
   // Fecha o menu ao trocar de página.
   useEffect(() => setMenuOpen(false), [pathname]);
@@ -154,6 +162,11 @@ export const PublicNavbar = ({ categories, announcements = [] }: Props) => {
 
             {/* Ações — direita */}
             <div className="flex items-center gap-2 sm:gap-3 justify-self-end md:ml-auto">
+              {showCurrency && (
+                <div className="hidden md:block mr-1">
+                  <CurrencySwitcher />
+                </div>
+              )}
               <AnnouncementBell announcements={announcements} />
 
               {/* Carrinho — pílula com subtotal no desktop, só ícone no celular */}
@@ -174,6 +187,13 @@ export const PublicNavbar = ({ categories, announcements = [] }: Props) => {
             </div>
           </div>
 
+          {/* Faixa da cotação — só celular (no desktop fica na linha 1). */}
+          {showCurrency && (
+            <div className="md:hidden flex items-center justify-center h-8 border-t border-dark-border/60">
+              <CurrencySwitcher variant="strip" />
+            </div>
+          )}
+
           {/* ── Linha 2 (só desktop): categorias + seções do site ── */}
           <nav className="hidden md:flex items-center justify-center gap-7 lg:gap-9 h-7 border-t border-dark-border/60">
             {categoryLinks.map(desktopLink)}
@@ -183,9 +203,13 @@ export const PublicNavbar = ({ categories, announcements = [] }: Props) => {
         </div>
       </header>
 
+      {/* Header é fixo: com a faixa da cotação no celular ele fica 32px mais
+          alto — este espaçador empurra a página pra baixo na mesma medida. */}
+      {showCurrency && <div className="md:hidden h-8" aria-hidden />}
+
       {/* ── Menu Mobile ── */}
       {menuOpen && (
-        <div className="md:hidden fixed inset-0 z-30 pt-14 overflow-y-auto">
+        <div className={["md:hidden fixed inset-0 z-30 overflow-y-auto", showCurrency ? "pt-[88px]" : "pt-14"].join(" ")}>
           <div className="fixed inset-0 bg-black/70 backdrop-blur-sm" onClick={() => setMenuOpen(false)} />
 
           <div className="relative bg-dark-bg border-b border-accent/10 shadow-2xl">

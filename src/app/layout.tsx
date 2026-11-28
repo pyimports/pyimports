@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { Inter } from "next/font/google";
 import "./globals.css";
+import { CurrencyProvider } from "@/components/currency/CurrencyProvider";
+import { getUsdDisplay } from "@/lib/db/usdDisplay";
 
 const inter = Inter({
   subsets: ["latin"],
@@ -17,15 +19,18 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
+  // Cotação do dólar / botão USD-BRL (ver CurrencyProvider). Desligado no
+  // admin = { enabled: false } e o site fica só em reais.
+  const usd = await getUsdDisplay();
   return (
     <html lang="pt-BR" className={inter.variable}>
       <body className="bg-dark-bg text-dark-text antialiased min-h-screen">
-        {children}
+        <CurrencyProvider enabled={usd.enabled} rate={usd.rate}>{children}</CurrencyProvider>
       </body>
     </html>
   );

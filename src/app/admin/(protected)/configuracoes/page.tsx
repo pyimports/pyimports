@@ -1,6 +1,7 @@
 import { createClient } from "@/lib/supabase/server";
 import { getAdminStoreSettings, getAdminUsers } from "@/lib/db/settings";
 import { ConfiguracoesClient } from "./ConfiguracoesClient";
+import { UsdPricingCard } from "./UsdPricingCard";
 
 export default async function ConfiguracoesPage() {
   const supabase = await createClient();
@@ -14,10 +15,13 @@ export default async function ConfiguracoesPage() {
   ]);
 
   return (
-    <ConfiguracoesClient
-      initialSettings={settings}
-      initialAdmins={admins}
-      currentAdminId={user?.id ?? ""}
-    />
+    <div className="space-y-6">
+      <ConfiguracoesClient
+        initialSettings={settings}
+        initialAdmins={admins}
+        currentAdminId={user?.id ?? ""}
+      />
+      <UsdPricingCard />
+    </div>
   );
 }
