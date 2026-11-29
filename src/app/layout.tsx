@@ -12,8 +12,8 @@ const inter = Inter({
 
 export const metadata: Metadata = {
   title: {
-    default: "Zelman Import",
-    template: "%s | Zelman Import",
+    default: "Zelman Imports",
+    template: "%s | Zelman Imports",
   },
   description: "Loja premium com produtos de alta qualidade.",
   robots: { index: false, follow: false },

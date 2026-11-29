@@ -10,7 +10,7 @@ export const MaintenanceScreen = ({ whatsappLink }: Props) => (
   <div className="min-h-screen flex flex-col items-center justify-center px-4 text-center bg-dark-bg">
     <Image
       src="/nova-logo-zelman.webp"
-      alt="Zelman Import"
+      alt="Zelman Imports"
       width={960}
       height={320}
       unoptimized
