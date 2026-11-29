@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Inter } from "next/font/google";
 import "./globals.css";
 import { CurrencyProvider } from "@/components/currency/CurrencyProvider";
@@ -9,6 +9,15 @@ const inter = Inter({
   variable: "--font-sans",
   display: "swap",
 });
+
+// Celular: largura real do aparelho, sem zoom inicial. (O zoom ao tocar nos
+// campos é resolvido no globals.css — fonte de 16px nos campos.)
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
+  themeColor: "#0a0d1f",
+};
 
 export const metadata: Metadata = {
   title: {
