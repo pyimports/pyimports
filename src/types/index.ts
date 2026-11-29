@@ -206,8 +206,10 @@ export interface Product {
   // Preços
   price_pix: number;
   price_card: number;
-  price_promotional?: number;
+  price_promotional?: number; // preço Pix COM desconto (vale enquanto a promoção está no ar)
   promotional_active: boolean;
+  promotional_starts_at?: string | null;
+  promotional_ends_at?: string | null;
   cost_price?: number;
 
   // Visibilidade

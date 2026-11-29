@@ -40,9 +40,12 @@ export const ProductPreviewCard = ({
   const goPrev = () => setIndex((i) => (i - 1 + media.length) % media.length);
   const goNext = () => setIndex((i) => (i + 1) % media.length);
 
-  const hasDiscount = promotional_active && !!price_promotional && price_promotional > price_pix;
+  // Igual ao card da loja: price_promotional é o preço COM desconto, price_pix
+  // o original (aparece riscado). Prévia ignora o prazo — mostra como fica
+  // enquanto a promoção estiver no ar.
+  const hasDiscount = promotional_active && !!price_promotional && price_promotional < price_pix;
   const discountPercent = hasDiscount
-    ? Math.round(((price_promotional! - price_pix) / price_promotional!) * 100)
+    ? Math.round(((price_pix - price_promotional!) / price_pix) * 100)
     : 0;
 
   return (
@@ -83,7 +86,7 @@ export const ProductPreviewCard = ({
 
         {hasDiscount && (
           <span className="absolute top-2 right-2 bg-white text-danger text-xs font-extrabold px-2 py-0.5 rounded-full shadow-lg">
-            -{discountPercent}%
+            {discountPercent}% OFF
           </span>
         )}
 
@@ -136,10 +139,10 @@ export const ProductPreviewCard = ({
         <div className="flex items-baseline gap-2">
           {hasDiscount && (
             <span className="text-xs text-muted line-through">
-              {formatCurrency(price_promotional!)}
+              {formatCurrency(price_pix)}
             </span>
           )}
-          <span className="text-lg font-bold text-accent">{formatCurrency(price_pix)}</span>
+          <span className="text-lg font-bold text-accent">{formatCurrency(hasDiscount ? price_promotional! : price_pix)}</span>
           <span className="text-xs text-muted">no Pix</span>
         </div>
         {price_card > 0 && (

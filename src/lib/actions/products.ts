@@ -1,5 +1,7 @@
 "use server";
 
+import { validatePromotionWindow } from "@/lib/validation/promotion";
+
 import { revalidatePath } from "next/cache";
 import { createServiceClient } from "@/lib/supabase/server";
 import { requireAdmin, requireAdminWrite } from "@/lib/auth/admin-guard";
@@ -32,8 +34,12 @@ export interface ProductFormData {
   category_id: string;
   price_pix: number;
   price_card: number;
+  // Preço Pix COM desconto — vale enquanto promotional_active e dentro do
+  // prazo (início/fim opcionais, ISO já convertido no navegador).
   price_promotional?: number | null;
   promotional_active: boolean;
+  promotional_starts_at?: string | null;
+  promotional_ends_at?: string | null;
   is_active: boolean;
   is_featured: boolean;
   short_description: string;
@@ -134,6 +140,10 @@ export async function createProduct(
   if (!data.name.trim()) return { error: "Nome é obrigatório." };
   if (!data.slug.trim()) return { error: "Slug é obrigatório." };
   if (!data.sku.trim()) return { error: "SKU é obrigatório." };
+  {
+    const promoError = validatePromotionWindow(data);
+    if (promoError) return { error: promoError };
+  }
   if (!data.category_id) return { error: "Categoria é obrigatória." };
   if (data.track_stock && (data.stock === null || data.stock === undefined)) {
     return { error: "Informe o estoque ou desative o controle de estoque." };
@@ -162,6 +172,8 @@ export async function createProduct(
       price_card:          computeCardPrice(data.price_pix),
       price_promotional:   data.price_promotional ?? null,
       promotional_active:  data.promotional_active,
+      promotional_starts_at: data.promotional_starts_at ?? null,
+      promotional_ends_at:   data.promotional_ends_at ?? null,
       is_active:           data.is_active,
       is_featured:         data.is_featured,
       short_description:   data.short_description.trim(),
@@ -221,6 +233,10 @@ export async function updateProduct(
   if (!data.name.trim()) return { error: "Nome é obrigatório." };
   if (!data.slug.trim()) return { error: "Slug é obrigatório." };
   if (!data.sku.trim()) return { error: "SKU é obrigatório." };
+  {
+    const promoError = validatePromotionWindow(data);
+    if (promoError) return { error: promoError };
+  }
   if (data.track_stock && (data.stock === null || data.stock === undefined)) {
     return { error: "Informe o estoque ou desative o controle de estoque." };
   }
@@ -239,6 +255,8 @@ export async function updateProduct(
       price_card:          computeCardPrice(data.price_pix),
       price_promotional:   data.price_promotional ?? null,
       promotional_active:  data.promotional_active,
+      promotional_starts_at: data.promotional_starts_at ?? null,
+      promotional_ends_at:   data.promotional_ends_at ?? null,
       is_active:           data.is_active,
       is_featured:         data.is_featured,
       short_description:   data.short_description.trim(),

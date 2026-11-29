@@ -21,6 +21,7 @@ const BREADCRUMB_MAP: Record<string, string> = {
   "/admin/produtos/novo": "Novo Produto",
   "/admin/categorias": "Categorias",
   "/admin/cupons": "Cupons",
+  "/admin/descontos": "Área de Desconto",
   "/admin/clientes": "Clientes",
   "/admin/relatorios": "Relatórios",
   "/admin/configuracoes": "Configurações",

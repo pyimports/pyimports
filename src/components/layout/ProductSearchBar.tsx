@@ -6,6 +6,7 @@ import Image from "next/image";
 import { Search, X, Loader2, PackageSearch } from "lucide-react";
 import { routes } from "@/lib/routes";
 import { formatCurrency } from "@/lib/formatters";
+import { hasLiveDiscount, resolveBasePrice } from "@/lib/pricing";
 import { searchProductsAction, type ProductSearchResult } from "@/lib/actions/search";
 
 // variant "icon" (padrão): botão-ícone que abre um painel com a busca.
@@ -105,9 +106,7 @@ export const ProductSearchBar = ({ variant = "icon" }: { variant?: "icon" | "inl
           ) : (
             results.map((product) => {
               const hasDiscount =
-                product.promotional_active &&
-                !!product.price_promotional &&
-                product.price_promotional > product.price_pix;
+                hasLiveDiscount(product);
 
               return (
                 <Link
@@ -132,11 +131,11 @@ export const ProductSearchBar = ({ variant = "icon" }: { variant?: "icon" | "inl
                     <div className="flex items-center gap-1.5 mt-0.5">
                       {hasDiscount && (
                         <span className="text-xs text-muted line-through">
-                          {formatCurrency(product.price_promotional!)}
+                          {formatCurrency(product.price_pix)}
                         </span>
                       )}
                       <span className="text-sm font-semibold text-accent">
-                        {formatCurrency(product.price_pix)}
+                        {formatCurrency(resolveBasePrice(product))}
                       </span>
                     </div>
                   </div>
@@ -197,9 +196,7 @@ export const ProductSearchBar = ({ variant = "icon" }: { variant?: "icon" | "inl
                 ) : (
                   results.map((product) => {
                     const hasDiscount =
-                      product.promotional_active &&
-                      !!product.price_promotional &&
-                      product.price_promotional > product.price_pix;
+                      hasLiveDiscount(product);
 
                     return (
                       <Link
@@ -224,11 +221,11 @@ export const ProductSearchBar = ({ variant = "icon" }: { variant?: "icon" | "inl
                           <div className="flex items-center gap-1.5 mt-0.5">
                             {hasDiscount && (
                               <span className="text-xs text-muted line-through">
-                                {formatCurrency(product.price_promotional!)}
+                                {formatCurrency(product.price_pix)}
                               </span>
                             )}
                             <span className="text-sm font-semibold text-accent">
-                              {formatCurrency(product.price_pix)}
+                              {formatCurrency(resolveBasePrice(product))}
                             </span>
                           </div>
                         </div>

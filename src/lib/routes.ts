@@ -3,6 +3,8 @@ export const routes = {
   produtos: "/produtos",
   categoria: (slug: string) => `/categoria/${slug}`,
   produto: (slug: string) => `/produtos/${slug}`,
+  // Categoria virtual: todo produto com promoção no ar agora (isPromotionLive).
+  promocoes: "/promocoes",
   carrinho: "/carrinho",
   checkout: "/checkout",
   pagamento: (orderId: string) => `/pagamento/${orderId}`,
@@ -21,6 +23,7 @@ export const routes = {
     editarProduto: (id: string) => `/admin/produtos/${id}/editar`,
     categorias: "/admin/categorias",
     cupons: "/admin/cupons",
+    descontos: "/admin/descontos",
     clientes: "/admin/clientes",
     cliente: (id: string) => `/admin/clientes/${id}`,
     relatorios: "/admin/relatorios",

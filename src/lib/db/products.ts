@@ -23,6 +23,7 @@ import { VARIANT_FIELDS, toVariant, attachStockItemVariants, type VariantRowWith
 const PRODUCT_FIELDS = `
   id, name, slug, sku, category_id,
   price_pix, price_card, price_promotional, promotional_active,
+  promotional_starts_at, promotional_ends_at,
   is_active, is_featured,
   short_description, description, benefits, specifications, faq, warnings,
   stock, stock_minimum, availability, track_stock,
@@ -71,6 +72,8 @@ function toProduct(row: ProductRowWithRelations): Product {
     price_card:          Number(row.price_card),
     price_promotional:   row.price_promotional != null ? Number(row.price_promotional) : undefined,
     promotional_active:  row.promotional_active,
+    promotional_starts_at: row.promotional_starts_at ?? null,
+    promotional_ends_at:   row.promotional_ends_at   ?? null,
     is_active:           row.is_active,
     is_featured:         row.is_featured,
     short_description:   row.short_description,
@@ -130,6 +133,26 @@ export async function getFeaturedProducts(): Promise<Product[]> {
     .eq("is_active", true)
     .eq("is_featured", true)
     .order("created_at", { ascending: false });
+
+  if (error) throw error;
+
+  const products = (data ?? []).map((row) => toProduct(row as ProductRowWithRelations));
+  await attachStockItemVariants(supabase, products);
+  return products;
+}
+
+// Candidatos da categoria virtual PROMOÇÕES (/promocoes): todos com
+// promotional_active=true (filtro barato no banco). A página filtra em cima
+// quem está DE FATO no ar agora (hasLiveDiscount / isPromotionLive).
+export async function getPromotionalProducts(): Promise<Product[]> {
+  const supabase = await createClient();
+
+  const { data, error } = await supabase
+    .from("products")
+    .select(PRODUCT_FIELDS)
+    .eq("is_active", true)
+    .eq("promotional_active", true)
+    .order("display_order", { ascending: true });
 
   if (error) throw error;
 

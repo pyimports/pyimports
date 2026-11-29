@@ -62,6 +62,10 @@ type ProductRow = {
   category_id: string;
   price_pix: number;
   price_card: number;
+  price_promotional: number | null;
+  promotional_active: boolean;
+  promotional_starts_at: string | null;
+  promotional_ends_at: string | null;
   is_active: boolean;
   track_stock: boolean;
   stock: number | null;
@@ -100,7 +104,7 @@ async function resolveItems(
   const { data, error } = await service
     .from("products")
     .select(
-      "id, name, sku, category_id, price_pix, price_card, is_active, track_stock, stock, stock_item_id, quantity_pricing_enabled, price_tiers, product_media(url, is_main, display_order)"
+      "id, name, sku, category_id, price_pix, price_card, price_promotional, promotional_active, promotional_starts_at, promotional_ends_at, is_active, track_stock, stock, stock_item_id, quantity_pricing_enabled, price_tiers, product_media(url, is_main, display_order)"
     )
     .in("id", productIds);
 
@@ -195,7 +199,15 @@ async function resolveItems(
       }
     }
 
-    const basePix = resolveBasePrice({ price_pix: Number(product.price_pix) });
+    // Preço promocional entra sozinho enquanto a promoção está no ar
+    // (isPromotionLive), igual ao card/página do produto — nunca vem do cliente.
+    const basePix = resolveBasePrice({
+      price_pix:             Number(product.price_pix),
+      price_promotional:     product.price_promotional != null ? Number(product.price_promotional) : null,
+      promotional_active:    !!product.promotional_active,
+      promotional_starts_at: product.promotional_starts_at ?? null,
+      promotional_ends_at:   product.promotional_ends_at ?? null,
+    });
 
     const hasTiers = product.quantity_pricing_enabled && Array.isArray(product.price_tiers)
       && (product.price_tiers as unknown[]).length > 0;

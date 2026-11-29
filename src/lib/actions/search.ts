@@ -10,6 +10,8 @@ export interface ProductSearchResult {
   price_pix: number;
   price_promotional?: number;
   promotional_active: boolean;
+  promotional_starts_at?: string | null;
+  promotional_ends_at?: string | null;
 }
 
 // Busca pública de produtos (sem login, sem rate-limit — só leitura de
@@ -28,6 +30,8 @@ export async function searchProductsAction(query: string): Promise<ProductSearch
       price_pix:           p.price_pix,
       price_promotional:   p.price_promotional,
       promotional_active:  p.promotional_active,
+      promotional_starts_at: p.promotional_starts_at ?? null,
+      promotional_ends_at:   p.promotional_ends_at ?? null,
     };
   });
 }

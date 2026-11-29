@@ -6,6 +6,7 @@ import { ProductGallery } from "@/components/public/ProductGallery";
 import { ProductClientSection } from "@/components/public/ProductClientSection";
 import { Badge } from "@/components/common/Badge";
 import { AVAILABILITY_LABELS } from "@/types";
+import { hasLiveDiscount } from "@/lib/pricing";
 import type { Product, ProductVariant, ProductMedia } from "@/types";
 
 interface Props {
@@ -74,12 +75,12 @@ export function ProductPdpClient({ product }: Props) {
             <span className="eyebrow-label">{product.category.name}</span>
           )}
           {product.is_featured && <Badge variant="gold" label="Destaque" />}
-          {product.promotional_active && product.price_promotional && (
+          {hasLiveDiscount(product) && (
             <Badge
               variant="discount"
-              label={`-${Math.round(
-                ((product.price_promotional - product.price_pix) / product.price_promotional) * 100
-              )}%`}
+              label={`${Math.round(
+                ((product.price_pix - product.price_promotional!) / product.price_pix) * 100
+              )}% OFF`}
             />
           )}
         </div>

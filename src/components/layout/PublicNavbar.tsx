@@ -63,6 +63,9 @@ export const PublicNavbar = ({ categories, announcements = [] }: Props) => {
 
   const categoryLinks = [
     { label: "Início", href: routes.home },
+    // PROMOÇÕES junta produtos de QUALQUER categoria com promoção no ar
+    // agora (igual Loja Ocampos) — não é uma categoria de verdade.
+    { label: "Promoções", href: routes.promocoes },
     ...categories.map((cat) => ({ label: cat.name, href: routes.categoria(cat.slug) })),
   ];
   const siteLinks = [

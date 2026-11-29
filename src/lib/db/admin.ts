@@ -230,6 +230,7 @@ export async function getProductNameOptions(): Promise<{ value: string; label: s
 const PRODUCT_FIELDS_ADMIN = `
   id, name, slug, sku, category_id,
   price_pix, price_card, price_promotional, promotional_active,
+  promotional_starts_at, promotional_ends_at,
   cost_price,
   is_active, is_featured,
   short_description, description, benefits, specifications, faq, warnings,
@@ -280,6 +281,8 @@ function toAdminProduct(row: AdminProductRowWithRelations): AdminProduct {
     price_card:          Number(row.price_card),
     price_promotional:   row.price_promotional != null ? Number(row.price_promotional) : undefined,
     promotional_active:  row.promotional_active,
+    promotional_starts_at: row.promotional_starts_at ?? null,
+    promotional_ends_at:   row.promotional_ends_at   ?? null,
     cost_price:          row.cost_price != null ? Number(row.cost_price) : undefined,
     is_active:           row.is_active,
     is_featured:         row.is_featured,

@@ -12,7 +12,8 @@ import { Button } from "@/components/common/Button";
 import { useMoney } from "@/components/currency/CurrencyProvider";
 import { useCartStore } from "@/store/cart-store";
 import { useCartDrawerStore } from "@/store/cart-drawer-store";
-import { resolveBasePrice } from "@/lib/pricing";
+import { resolveBasePrice, hasLiveDiscount } from "@/lib/pricing";
+import { PromotionCountdown } from "@/components/public/PromotionCountdown";
 import { ProductBadge } from "@/components/shared/ProductBadge";
 
 // Tempo que o botão fica girando ("Adicionando...") antes de abrir o
@@ -33,15 +34,19 @@ export const ProductCard = ({ product, showCategory = false }: ProductCardProps)
 
   const mainImage = product.media?.find((m) => m.is_main && m.type === "image");
   const cardImageShown = mainImage?.url;
-  const pixPrice = product.price_pix;
-  const hasDiscount =
-    product.promotional_active &&
-    !!product.price_promotional &&
-    product.price_promotional > pixPrice;
+  // Igual Loja Ocampos: price_pix é o preço ORIGINAL; enquanto a promoção
+  // está no ar (toggle + prazo), o preço cobrado e mostrado troca sozinho
+  // pro price_promotional (resolveBasePrice) e o original aparece riscado.
+  const pixBaseline = product.price_pix;
+  const pixPrice = resolveBasePrice(product);
+  const hasDiscount = hasLiveDiscount(product);
+  const discountPercent = hasDiscount
+    ? Math.round(((pixBaseline - product.price_promotional!) / pixBaseline) * 100)
+    : 0;
 
   const handleAddToCart = () => {
     if (product.availability === "out_of_stock" || adding) return;
-    const baseUnitPrice = resolveBasePrice(product);
+    const baseUnitPrice = pixPrice;
     addItem({
       product_id:     product.id,
       product_name:   product.name,
@@ -111,8 +116,32 @@ export const ProductCard = ({ product, showCategory = false }: ProductCardProps)
         {/* Overlay gradiente inferior para legibilidade */}
         <div className="absolute inset-0 bg-gradient-to-t from-dark-surface/80 via-transparent to-transparent" />
 
-        {/* Badges */}
-        <div className="absolute top-3 left-3 flex flex-col gap-1.5 z-10">
+        {/* Fita de desconto — faixa diagonal vermelha no canto (igual Loja
+            Ocampos); o overflow-hidden da foto corta as pontas. */}
+        {hasDiscount && (
+          <div
+            className="absolute top-3.5 -left-[34px] w-[130px] -rotate-45 bg-danger text-white text-[11px] font-bold text-center py-1 whitespace-nowrap shadow-[0_1px_3px_rgba(0,0,0,0.15)] z-20 pointer-events-none"
+            aria-hidden="true"
+          >
+            {discountPercent}% OFF
+          </div>
+        )}
+
+        {/* Cronômetro — só quando a promoção tem Fim definido. Base da foto,
+            centralizado (sobe um pouco se o aviso "ilustrativa" estiver lá). */}
+        {hasDiscount && product.promotional_ends_at && (
+          <div
+            className={`absolute left-1/2 -translate-x-1/2 z-20 pointer-events-none ${
+              product.show_illustrative_badge ? "bottom-10" : "bottom-2.5"
+            }`}
+          >
+            <PromotionCountdown endsAt={product.promotional_ends_at} />
+          </div>
+        )}
+
+        {/* Badges — vão pro lado direito quando a fita de desconto ocupa o
+            canto esquerdo. */}
+        <div className={`absolute top-3 flex flex-col gap-1.5 z-10 ${hasDiscount ? "right-3 items-end" : "left-3"}`}>
           {product.fulfillment_type && (
             <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-dark-bg/80 border border-accent/40 text-accent text-[10px] font-bold uppercase tracking-wide backdrop-blur-sm">
               {product.fulfillment_type === "pronta_entrega" ? (
@@ -125,13 +154,6 @@ export const ProductCard = ({ product, showCategory = false }: ProductCardProps)
           )}
           {product.is_featured && (
             <Badge label="Destaque" variant="gold" size="sm" />
-          )}
-          {hasDiscount && (
-            <Badge
-              label={`-${Math.round(((product.price_promotional! - pixPrice) / product.price_promotional!) * 100)}%`}
-              variant="discount"
-              size="sm"
-            />
           )}
         </div>
 
@@ -179,8 +201,13 @@ export const ProductCard = ({ product, showCategory = false }: ProductCardProps)
           {product.short_description}
         </p>
 
-        {/* Preço — Pix em destaque, cartão como referência abaixo */}
+        {/* Preço — "De X por Y" quando em promoção (original riscado). */}
         <div className="mt-2">
+          {hasDiscount && (
+            <span className="text-[11px] text-muted line-through mr-1.5 tabular-nums">
+              {fmt(pixBaseline)}
+            </span>
+          )}
           <span className="text-base sm:text-xl font-bold text-accent tracking-tight">
             {fmt(pixPrice)}
           </span>

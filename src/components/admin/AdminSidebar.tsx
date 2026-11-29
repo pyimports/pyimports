@@ -20,6 +20,7 @@ import {
   MessageSquareQuote,
   Megaphone,
   Star,
+  Percent,
 } from "lucide-react";
 import { routes } from "@/lib/routes";
 import { logoutAdmin } from "@/lib/actions/auth";
@@ -38,6 +39,7 @@ const NAV_GROUPS = [
       { label: "Produtos", href: routes.admin.produtos, icon: Package },
       { label: "Categorias", href: routes.admin.categorias, icon: Grid3x3 },
       { label: "Cupons", href: routes.admin.cupons, icon: Tag },
+      { label: "Descontos", href: routes.admin.descontos, icon: Percent },
       { label: "Banners", href: routes.admin.banners, icon: Image },
       { label: "Avisos", href: routes.admin.anuncios, icon: Megaphone },
       { label: "Feedbacks", href: routes.admin.feedbacks, icon: MessageSquareQuote },

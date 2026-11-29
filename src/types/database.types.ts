@@ -143,6 +143,8 @@ export type Database = {
           price_card:          number;
           price_promotional:   number | null;
           promotional_active:  boolean;
+          promotional_starts_at: string | null;
+          promotional_ends_at:   string | null;
           cost_price:          number | null;
           is_active:           boolean;
           is_featured:         boolean;
@@ -189,6 +191,8 @@ export type Database = {
           price_card:           number;
           price_promotional?:   number | null;
           promotional_active?:  boolean;
+          promotional_starts_at?: string | null;
+          promotional_ends_at?:   string | null;
           cost_price?:          number | null;
           is_active?:           boolean;
           is_featured?:         boolean;

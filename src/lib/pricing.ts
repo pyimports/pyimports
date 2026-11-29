@@ -1,4 +1,5 @@
 import type { PriceTier } from "@/types";
+import { isPromotionLive, type PromotionWindow } from "@/lib/promotion";
 
 // Seguro da mercadoria — % sobre o subtotal da compra, cobre reenvio em caso
 // de extravio/avaria. Opcional, escolhido pelo cliente no carrinho.
@@ -53,18 +54,37 @@ export function computeCardTotalForInstallments(pixTotal: number, installments: 
 }
 
 // ── Resolve o preço base efetivo para 1 unidade ──────────────────────────────
-// Retorna price_promotional quando há campanha ativa, senão price_pix.
-// É a única fonte de verdade para o preço de partida do desconto progressivo.
-
-export type ProductPricingSource = {
+// Igual à Loja Ocampos: price_pix é sempre o preço ORIGINAL/estável do
+// produto. price_promotional é o valor COM desconto; enquanto a promoção
+// está no ar (isPromotionLive — toggle ligado e dentro do prazo), o preço
+// efetivo é ele. Assim que a promoção desliga (manual ou o prazo vence), o
+// preço volta sozinho pro price_pix — é só uma leitura, nunca uma mutação.
+// Única fonte de verdade: card, página do produto, carrinho e checkout.
+export type ProductPricingSource = PromotionWindow & {
   price_pix?: number | null;
+  price_promotional?: number | null;
 };
 
-// price_pix é SEMPRE o preço de venda atual (o que o cliente paga).
-// price_promotional é o preço ANTERIOR riscado — serve apenas para badge visual.
-// Nunca use price_promotional como basePrice de cálculo.
-export function resolveBasePrice(product: ProductPricingSource): number {
+export function resolveBasePrice(product: ProductPricingSource, now: Date = new Date()): number {
+  if (
+    isPromotionLive(product, now) &&
+    product.price_promotional != null &&
+    Number(product.price_promotional) > 0
+  ) {
+    return Math.max(0, Number(product.price_promotional) || 0);
+  }
   return Math.max(0, Number(product.price_pix) || 0);
+}
+
+// Promoção "de verdade" no ar agora: toggle ligado, dentro do prazo e o
+// preço promocional MENOR que o original (senão não é desconto nenhum).
+export function hasLiveDiscount(product: ProductPricingSource, now: Date = new Date()): boolean {
+  return (
+    isPromotionLive(product, now) &&
+    product.price_promotional != null &&
+    Number(product.price_promotional) > 0 &&
+    Number(product.price_promotional) < Number(product.price_pix ?? 0)
+  );
 }
 
 // ── Fórmula canônica de desconto progressivo por quantidade ──────────────────

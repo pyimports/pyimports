@@ -18,12 +18,21 @@ import { saveMediaChanges } from "@/lib/actions/media";
 import { routes } from "@/lib/routes";
 import { formatCurrency } from "@/lib/formatters";
 import { computeCardPrice } from "@/lib/pricing";
+import { getPromotionCountdown, formatPromotionCountdown } from "@/lib/promotion";
 import type { ProductFormData } from "@/lib/actions/products";
 import type { AdminProduct } from "@/lib/db/admin";
 import type { UploadedMedia } from "@/components/admin/MediaUploader";
 import type { ProductBadgeValue } from "@/components/admin/ProductBadgeEditor";
 import type { PriceTier, ProductMedia, Product, ProductFulfillmentType } from "@/types";
 import { FULFILLMENT_TYPE_LABELS } from "@/types";
+
+// ISO -> valor de <input type="datetime-local"> no horário LOCAL do navegador.
+function toLocalInput(iso?: string | null): string {
+  if (!iso) return "";
+  const d = new Date(iso);
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
 
 interface CategoryOption {
   value: string;
@@ -92,6 +101,8 @@ export function EditarProdutoForm({ product, categoryOptions }: Props) {
   const [promotionalActive, setPromotionalActive] = useState(
     product.promotional_active
   );
+  const [promoStartsAt, setPromoStartsAt] = useState(toLocalInput(product.promotional_starts_at));
+  const [promoEndsAt, setPromoEndsAt] = useState(toLocalInput(product.promotional_ends_at));
   const [quantityPricingEnabled, setQuantityPricingEnabled] = useState(
     product.quantity_pricing_enabled
   );
@@ -132,6 +143,8 @@ export function EditarProdutoForm({ product, categoryOptions }: Props) {
       pricePix: product.price_pix.toString(),
       pricePromo: product.price_promotional?.toString() ?? "",
       promotionalActive: product.promotional_active,
+      promoStartsAt: toLocalInput(product.promotional_starts_at),
+      promoEndsAt: toLocalInput(product.promotional_ends_at),
       quantityPricingEnabled: product.quantity_pricing_enabled,
       priceTiers: product.price_tiers ?? [],
       allowWhatsapp: product.allow_whatsapp,
@@ -147,7 +160,7 @@ export function EditarProdutoForm({ product, categoryOptions }: Props) {
 
   const currentSnapshot = JSON.stringify({
     name, slug, categoryId, isActive, shortDesc,
-    pricePix, pricePromo, promotionalActive,
+    pricePix, pricePromo, promotionalActive, promoStartsAt, promoEndsAt,
     quantityPricingEnabled, priceTiers, allowWhatsapp, showIllustrativeBadge, fulfillmentType, badge,
     media: mediaItems
       .filter((m) => !m.uploading && !m.uploadError)
@@ -222,6 +235,8 @@ export function EditarProdutoForm({ product, categoryOptions }: Props) {
     price_card:          priceCard,
     price_promotional:   parseFloat(pricePromo) || undefined,
     promotional_active:  promotionalActive,
+    promotional_starts_at: promoStartsAt ? new Date(promoStartsAt).toISOString() : null,
+    promotional_ends_at:   promoEndsAt   ? new Date(promoEndsAt).toISOString()   : null,
     is_active:           isActive,
     is_featured:         product.is_featured,
     short_description:   shortDesc,
@@ -260,6 +275,10 @@ export function EditarProdutoForm({ product, categoryOptions }: Props) {
     price_card:          priceCard,
     price_promotional:   parseFloat(pricePromo) || null,
     promotional_active:  promotionalActive,
+    // datetime-local -> ISO convertido AQUI (fuso do navegador do admin),
+    // nunca na Server Action (que roda em UTC).
+    promotional_starts_at: promoStartsAt ? new Date(promoStartsAt).toISOString() : null,
+    promotional_ends_at:   promoEndsAt   ? new Date(promoEndsAt).toISOString()   : null,
     is_active:           isActive,
     is_featured:         product.is_featured,
     short_description:   shortDesc,
@@ -476,13 +495,16 @@ export function EditarProdutoForm({ product, categoryOptions }: Props) {
           </SectionCard>
 
           <SectionCard title="Preços">
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              <Input
-                label="Preço Pix (R$)"
-                type="number"
-                value={pricePix}
-                onChange={(e) => setPricePix(e.target.value)}
-              />
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div>
+                <Input
+                  label="Preço Pix (R$)"
+                  type="number"
+                  value={pricePix}
+                  onChange={(e) => setPricePix(e.target.value)}
+                />
+                <HelpText text="Preço ORIGINAL/estável — nunca muda sozinho, nem durante uma promoção" />
+              </div>
               <div>
                 <Input
                   label="Preço Cartão (R$)"
@@ -492,20 +514,76 @@ export function EditarProdutoForm({ product, categoryOptions }: Props) {
                 />
                 <HelpText text="Calculado automaticamente: Pix + 18%" />
               </div>
-              <div>
-                <Input
-                  label="Preço anterior (R$)"
-                  type="number"
-                  value={pricePromo}
-                  onChange={(e) => setPricePromo(e.target.value)}
-                  placeholder="—"
-                />
-                <HelpText text="Aparece riscado (promoção)" />
-              </div>
             </div>
-            <div>
-              <p className="text-xs font-medium text-dark-text mb-1.5">Promoção ativa</p>
-              <Toggle checked={promotionalActive} onChange={setPromotionalActive} />
+
+            {/* Tudo de promoção junto no MESMO card (igual Loja Ocampos) —
+                o Preço Pix acima NUNCA é tocado: enquanto a promoção estiver
+                ativa (e dentro do prazo), o site cobra o preço promocional;
+                ao desligar ou o prazo vencer, volta sozinho pro Preço Pix. */}
+            <div className="p-4 bg-dark-alt rounded-xl border border-dark-border space-y-4">
+              <div>
+                <p className="text-xs font-medium text-dark-text mb-1.5">Promoção ativa</p>
+                <Toggle checked={promotionalActive} onChange={setPromotionalActive} />
+                <HelpText text="Liga e preenche o preço promocional abaixo. Desligando (ou o prazo vencendo), o preço volta sozinho pro Preço Pix de cima — nunca precisa mudar o Preço Pix pra fazer uma promoção." />
+              </div>
+              {promotionalActive && (
+                <>
+                  <div className="pt-3 border-t border-dark-border/60">
+                    <Input
+                      label="Preço Pix promocional (R$)"
+                      type="number"
+                      value={pricePromo}
+                      onChange={(e) => setPricePromo(e.target.value)}
+                      placeholder="—"
+                    />
+                    <HelpText text="Valor COM desconto, cobrado enquanto a promoção estiver ativa. Aparece com a faixa de % OFF no card e o produto entra em PROMOÇÕES." />
+                    {(() => {
+                      const pix = parseFloat(pricePix) || 0;
+                      const promo = parseFloat(pricePromo);
+                      if (isNaN(promo) || pix <= 0) return null;
+                      if (promo >= pix) {
+                        return (
+                          <p className="text-xs font-semibold text-warning mt-2">
+                            O preço promocional precisa ser MENOR que o Preço Pix — senão não é desconto.
+                          </p>
+                        );
+                      }
+                      return (
+                        <p className="text-xs font-semibold text-success mt-2">
+                          {Math.round(((pix - promo) / pix) * 100)}% OFF no card
+                        </p>
+                      );
+                    })()}
+                  </div>
+                  <div className="pt-3 border-t border-dark-border/60">
+                    <p className="text-xs font-medium text-dark-text mb-0.5">Promoção com prazo</p>
+                    <HelpText text="Opcional — sem preencher, a promoção fica no ar até você desligar manualmente acima. Com Fim preenchido, aparece o cronômetro no card e na página do produto." />
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-3">
+                      <Input
+                        label="Início (opcional)"
+                        type="datetime-local"
+                        value={promoStartsAt}
+                        onChange={(e) => setPromoStartsAt(e.target.value)}
+                      />
+                      <Input
+                        label="Fim (opcional)"
+                        type="datetime-local"
+                        value={promoEndsAt}
+                        onChange={(e) => setPromoEndsAt(e.target.value)}
+                      />
+                    </div>
+                    {promoEndsAt && (() => {
+                      const parts = getPromotionCountdown(new Date(promoEndsAt).toISOString());
+                      return (
+                        <p className="text-xs font-semibold text-warning mt-2">
+                          Pré-visualização:{" "}
+                          {parts ? `Encerra em ${formatPromotionCountdown(parts)}` : "Essa data/hora já passou"}
+                        </p>
+                      );
+                    })()}
+                  </div>
+                </>
+              )}
             </div>
             <PriceTierEditor
               enabled={quantityPricingEnabled}

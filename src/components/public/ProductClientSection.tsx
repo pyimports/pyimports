@@ -8,7 +8,8 @@ import {
 import { Button } from "@/components/common/Button";
 import { useCartStore } from "@/store/cart-store";
 import { useCartDrawerStore } from "@/store/cart-drawer-store";
-import { resolveBasePrice, calculateQuantityDiscountPrice, buildQuantityPriceOptions } from "@/lib/pricing";
+import { resolveBasePrice, hasLiveDiscount, calculateQuantityDiscountPrice, buildQuantityPriceOptions } from "@/lib/pricing";
+import { PromotionCountdownLarge } from "@/components/public/PromotionCountdown";
 import { useMoney } from "@/components/currency/CurrencyProvider";
 import type { Product, ProductVariant, ProductVariantSize } from "@/types";
 
@@ -69,6 +70,10 @@ export const ProductClientSection = ({ product, selectedVariant, selectedSize, c
   });
 
 
+
+  // Cronômetro — só quando a promoção está no ar com Fim definido (igual
+  // Loja Ocampos). O preço acima já é o promocional (resolveBasePrice).
+  const pixRevertScheduled = hasLiveDiscount(product) && !!product.promotional_ends_at;
 
   const variantImage = selectedVariant?.media.find((m) => m.is_main) ?? selectedVariant?.media[0];
   const mainImage = product.media?.find((m) => m.type === "image" && m.is_main) ?? product.media?.[0];
@@ -153,6 +158,12 @@ export const ProductClientSection = ({ product, selectedVariant, selectedSize, c
           <p className="text-xs font-bold text-accent leading-snug">
             Desconto por quantidade aplicado
           </p>
+        </div>
+      )}
+
+      {pixRevertScheduled && (
+        <div className="pt-2 border-t border-dark-border/50">
+          <PromotionCountdownLarge endsAt={product.promotional_ends_at!} />
         </div>
       )}
     </div>
