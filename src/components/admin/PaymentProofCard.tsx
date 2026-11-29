@@ -76,7 +76,7 @@ export function PaymentProofCard({
       {proof.status === "none" && !paymentConfirmed && (
         <p className="text-xs text-muted flex items-center gap-1.5">
           <Clock size={12} />
-          Aguardando o cliente pagar o Pix e enviar o comprovante.
+          Aguardando o cliente pagar e enviar o comprovante.
         </p>
       )}
 

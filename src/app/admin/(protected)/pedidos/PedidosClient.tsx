@@ -103,7 +103,7 @@ export function PedidosClient({ initialOrders, proofSubmittedIds = [] }: Props) 
           className="w-full flex items-center justify-between gap-3 p-4 rounded-2xl border border-warning/40 bg-warning/10 hover:bg-warning/15 transition-colors text-left"
         >
           <span className="text-sm font-bold text-warning">
-            {proofCount} comprovante{proofCount > 1 ? "s" : ""} de Pix esperando análise
+            {proofCount} comprovante{proofCount > 1 ? "s" : ""} de pagamento esperando análise
           </span>
           <span className="text-xs font-semibold text-warning whitespace-nowrap">
             {statusFilter === "__proof" ? "Ver todos os pedidos" : "Ver só esses →"}

@@ -311,7 +311,7 @@ export function PedidoClient({ order, proof }: Props) {
 
         {/* Sidebar */}
         <div className="space-y-4">
-          {!isCard && (
+          {(!isCard || proof.status !== "none") && (
             <PaymentProofCard
               orderId={order.id}
               proof={proof}

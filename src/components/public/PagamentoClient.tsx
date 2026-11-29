@@ -38,21 +38,17 @@ interface SlotFile {
   preview: string | null; // object URL (imagens)
 }
 
+// Pix e cartão usam a mesma tela: (1) pagar — QR Code do Pix ou o WhatsApp
+// da vendedora (link do cartão) — e (2) enviar o comprovante pra aprovação.
 export function PagamentoClient(props: PagamentoClientProps) {
-  if (props.method === "card") return <CardSent {...props} />;
   return <PixPayment {...props} />;
 }
 
-// ── Cartão: pedido enviado pra vendedora no WhatsApp ────────────────────────
+// ── Cartão — tela 1: pedido enviado pra vendedora no WhatsApp ──────────────
 function CardSent({ orderNumber, total, cardWhatsappLink, cardInstallments }: PagamentoClientProps) {
   return (
-    <div className="py-12">
-      <Container size="sm">
-        <div className="mb-8">
-          <CheckoutSteps currentStep={3} />
-        </div>
-
-        <div className="relative flex flex-col items-center gap-5 p-8 bg-dark-surface rounded-3xl border border-dark-border overflow-hidden text-center mb-6">
+    <>
+        <div className="relative flex flex-col items-center gap-5 p-8 bg-dark-surface rounded-3xl border border-dark-border overflow-hidden text-center mb-4">
           <div className="pointer-events-none absolute -top-24 left-1/2 -translate-x-1/2 w-72 h-72 rounded-full bg-whatsapp/15 blur-3xl" />
           <div className="relative w-16 h-16 bg-whatsapp/10 rounded-full flex items-center justify-center">
             <CreditCard size={28} className="text-whatsapp" />
@@ -78,11 +74,10 @@ function CardSent({ orderNumber, total, cardWhatsappLink, cardInstallments }: Pa
           )}
         </div>
 
-        <p className="text-xs text-muted text-center">
+        <p className="text-xs text-muted text-center mb-6">
           O WhatsApp não abriu? Toque no botão acima — a mensagem já vai preenchida.
         </p>
-      </Container>
-    </div>
+    </>
   );
 }
 
@@ -93,6 +88,9 @@ function PixPayment({
   total,
   pixCode,
   proofStatus: initialStatus,
+  method,
+  cardWhatsappLink,
+  cardInstallments,
   rejectionReason: initialReason,
   cancelled: initialCancelled,
   whatsappNumber,
@@ -355,11 +353,11 @@ function PixPayment({
                 disabled={sending}
                 className="flex items-center gap-1.5 text-sm text-muted hover:text-accent transition-colors mb-4"
               >
-                <ArrowLeft size={15} /> Voltar ao QR Code
+                <ArrowLeft size={15} /> {method === "card" ? "Voltar" : "Voltar ao QR Code"}
               </button>
             )}
             <div className="text-center mb-6">
-              <h1 className="text-2xl font-bold text-dark-text mb-2">{showProof ? "Enviar comprovante" : "Pague com Pix"}</h1>
+              <h1 className="text-2xl font-bold text-dark-text mb-2">{showProof ? "Enviar comprovante" : method === "card" ? "Pagamento no cartão" : "Pague com Pix"}</h1>
               <p className="text-muted">
                 Pedido #{orderNumber} · Total: <span className="text-accent font-bold">{formatCurrency(total)}</span>
               </p>
@@ -376,8 +374,14 @@ function PixPayment({
               </div>
             )}
 
-            {/* ── Tela 1: QR Code / copia e cola ── */}
-            {showProof ? null : pixCode ? (
+            {/* ── Tela 1: QR Code / copia e cola (Pix) ou WhatsApp da vendedora (cartão) ── */}
+            {showProof ? null : method === "card" ? (
+              <CardSent
+                orderId={orderId} orderNumber={orderNumber} total={total} method={method} pixCode={null}
+                proofStatus={status} rejectionReason={reason} cancelled={cancelled}
+                cardWhatsappLink={cardWhatsappLink} cardInstallments={cardInstallments} whatsappNumber={whatsappNumber}
+              />
+            ) : pixCode ? (
               <div className="relative flex flex-col items-center gap-5 p-6 sm:p-8 bg-dark-surface rounded-3xl border border-dark-border mb-4 overflow-hidden">
                 <div className="pointer-events-none absolute -top-24 left-1/2 -translate-x-1/2 w-72 h-72 rounded-full bg-accent/20 blur-3xl" />
                 <StepTitle n={1} title="Escaneie o QR Code ou copie o código" />
@@ -428,9 +432,9 @@ function PixPayment({
                   onClick={openProof}
                   className="w-full h-14 rounded-xl flex items-center justify-center gap-2 text-base font-bold text-[#1a1200] bg-gradient-to-b from-[#ffd84d] to-[#f2b705] shadow-[0_8px_28px_-8px_rgba(242,183,5,0.75)] hover:brightness-105 active:scale-[0.99] transition"
                 >
-                  <Receipt size={19} /> Já paguei — enviar comprovante
+                  <Receipt size={19} /> {method === "card" ? "Já paguei no cartão — enviar comprovante" : "Já paguei — enviar comprovante"}
                 </button>
-                <p className="text-xs text-muted text-center mt-2">Pagou o Pix? Toque aqui pra mandar o comprovante.</p>
+                <p className="text-xs text-muted text-center mt-2">{method === "card" ? "Pagou o link do cartão? Mande o print da aprovação do pagamento." : "Pagou o Pix? Toque aqui pra mandar o comprovante."}</p>
               </div>
             ) : (
             <div ref={proofRef} className="p-6 sm:p-8 bg-dark-surface rounded-3xl border border-dark-border mb-6 space-y-5 scroll-mt-24 animate-fade-in">
