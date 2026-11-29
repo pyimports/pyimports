@@ -600,8 +600,8 @@ export const BannersClient = ({ initialBanners, categoryOptions, productOptions 
             <div className="flex items-start gap-2 text-xs text-muted bg-dark-alt rounded-lg p-2.5">
               <Info size={13} className="flex-shrink-0 mt-0.5 text-accent/70" />
               <span>
-                A imagem aparece sempre inteira, sem corte nem zoom. Use exatamente 2400×560 (desktop) e 1200×600 (celular)
-                pra preencher a faixa toda — em outra proporção sobram faixas nas laterais.
+                Na home a imagem ocupa a largura toda da tela e aparece inteira, sem corte nem zoom — a altura da faixa
+                se ajusta à arte. Recomendado: 2400×560 (desktop) e 1200×600 (celular).
               </span>
             </div>
           </div>
