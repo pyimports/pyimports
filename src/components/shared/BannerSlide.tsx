@@ -38,12 +38,6 @@ export interface BannerSlideProps {
 export const BannerSlide = ({
   imageUrl,
   mobileImageUrl,
-  desktopPosX = 50,
-  desktopPosY = 50,
-  desktopScale = 1,
-  mobilePosX,
-  mobilePosY,
-  mobileScale,
   title,
   subtitle,
   linkUrl,
@@ -54,45 +48,37 @@ export const BannerSlide = ({
     quantityPricing?.quantity_pricing_enabled
       ? buildQuantityPriceOptions(quantityPricing.price_pix, quantityPricing.price_tiers)
       : [];
-  const effMobilePosX  = mobilePosX  ?? desktopPosX;
-  const effMobilePosY  = mobilePosY  ?? desktopPosY;
-  const effMobileScale = mobileScale ?? desktopScale;
   const effMobileImage = mobileImageUrl || imageUrl;
   const responsive     = !mode;
 
   const desktopWrapClass = responsive
-    ? "absolute inset-0 hidden sm:block overflow-hidden group-hover:scale-[1.02] transition-transform duration-700"
+    ? "absolute inset-0 hidden sm:block overflow-hidden"
     : mode === "desktop"
     ? "absolute inset-0 overflow-hidden"
     : "hidden";
 
   const mobileWrapClass = responsive
-    ? "absolute inset-0 block sm:hidden overflow-hidden group-hover:scale-[1.02] transition-transform duration-700"
+    ? "absolute inset-0 block sm:hidden overflow-hidden"
     : mode === "mobile"
     ? "absolute inset-0 overflow-hidden"
     : "hidden";
 
-  // transformOrigin usa o mesmo ponto focal da posição, fazendo o zoom
-  // sempre ancorar no ponto configurado pelo usuário.
-  const desktopImgStyle: React.CSSProperties = {
+  // A imagem aparece SEMPRE inteira (100% da arte, sem corte nem zoom):
+  // contain + center dentro da faixa 30:7 (desktop) / 2:1 (celular). Arte no
+  // tamanho recomendado (2400×560 / 1200×600) preenche a faixa exatamente;
+  // arte em outra proporção ganha faixas laterais/superiores em vez de corte.
+  // Posição/escala (props desktopPos*/mobilePos*/…Scale) ficam só por
+  // compatibilidade e são ignoradas de propósito.
+  const imgStyle: React.CSSProperties = {
+    display: "block",
     width: "100%",
     height: "100%",
-    objectFit: "cover",
-    objectPosition: `${desktopPosX}% ${desktopPosY}%`,
-    transform: `scale(${desktopScale}) translateZ(0)`,
+    objectFit: "contain",
+    objectPosition: "center",
     backfaceVisibility: "hidden",
-    transformOrigin: `${desktopPosX}% ${desktopPosY}%`,
   };
-
-  const mobileImgStyle: React.CSSProperties = {
-    width: "100%",
-    height: "100%",
-    objectFit: "cover",
-    objectPosition: `${effMobilePosX}% ${effMobilePosY}%`,
-    transform: `scale(${effMobileScale}) translateZ(0)`,
-    backfaceVisibility: "hidden",
-    transformOrigin: `${effMobilePosX}% ${effMobilePosY}%`,
-  };
+  const desktopImgStyle = imgStyle;
+  const mobileImgStyle = imgStyle;
 
   const inner = (
     <>

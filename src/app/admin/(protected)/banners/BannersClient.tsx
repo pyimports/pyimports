@@ -3,7 +3,7 @@
 import React, { useRef, useState, useTransition } from "react";
 import {
   Plus, Trash2, Eye, EyeOff, Upload, X, CheckCircle2,
-  AlertCircle, Monitor, Smartphone, RefreshCw, Info, GripVertical, ChevronUp, ChevronDown,
+  AlertCircle, Monitor, Smartphone, Info, GripVertical, ChevronUp, ChevronDown,
 } from "lucide-react";
 import { Button } from "@/components/common/Button";
 import { Input } from "@/components/common/Input";
@@ -220,72 +220,6 @@ function BannerPreview({ form, mode }: { form: FormState; mode: "desktop" | "mob
       <p className="text-xs text-muted text-center mt-1.5">
         {isDesktop ? "Desktop · 2400×560px (use exatamente essa proporção)" : "Mobile · 1200×600px (use exatamente essa proporção)"}
       </p>
-    </div>
-  );
-}
-
-// Editor de enquadramento para um modo (desktop ou mobile)
-function FramingEditor({
-  form, mode, setForm,
-}: {
-  form: FormState;
-  mode: "desktop" | "mobile";
-  setForm: React.Dispatch<React.SetStateAction<FormState>>;
-}) {
-  const isDesktop = mode === "desktop";
-
-  const set = (key: keyof FormState, val: number) =>
-    setForm((f) => ({ ...f, [key]: val }));
-
-  const reset = () => {
-    if (isDesktop) {
-      setForm((f) => ({ ...f, desktop_object_position_x: 50, desktop_object_position_y: 50, desktop_scale: 1 }));
-    } else {
-      setForm((f) => ({ ...f, mobile_object_position_x: 50, mobile_object_position_y: 50, mobile_scale: 1 }));
-    }
-  };
-
-  const posX   = isDesktop ? form.desktop_object_position_x : form.mobile_object_position_x;
-  const posY   = isDesktop ? form.desktop_object_position_y : form.mobile_object_position_y;
-  const scale  = isDesktop ? form.desktop_scale             : form.mobile_scale;
-  const keyX   = isDesktop ? "desktop_object_position_x"   : "mobile_object_position_x";
-  const keyY   = isDesktop ? "desktop_object_position_y"   : "mobile_object_position_y";
-  const keyS   = isDesktop ? "desktop_scale"                : "mobile_scale";
-
-  return (
-    <div className="space-y-3 p-3 bg-dark-alt rounded-xl border border-dark-border">
-      <div className="flex items-center justify-between">
-        <span className="text-xs font-medium text-dark-text">Enquadramento</span>
-        <button
-          onClick={reset}
-          className="flex items-center gap-1 text-xs text-muted hover:text-accent transition-colors"
-          title="Centralizar e resetar zoom"
-        >
-          <RefreshCw size={12} />
-          Centralizar
-        </button>
-      </div>
-
-      <SliderControl
-        label="Posição horizontal (Esq ← → Dir)"
-        value={posX} min={0} max={100} step={5} unit="%"
-        onRaw={(v) => set(keyX as keyof FormState, v)}
-      />
-      <SliderControl
-        label="Posição vertical (Topo ↑ ↓ Base)"
-        value={posY} min={0} max={100} step={5} unit="%"
-        onRaw={(v) => set(keyY as keyof FormState, v)}
-      />
-      <SliderControl
-        label="Zoom"
-        value={scale} min={1} max={3} step={0.1} unit="×"
-        onRaw={(v) => set(keyS as keyof FormState, v)}
-      />
-      {scale <= 1 && (
-        <p className="text-xs text-muted/60 italic">
-          Aumente o zoom para ver o ponto focal da posição em ação.
-        </p>
-      )}
     </div>
   );
 }
@@ -663,8 +597,13 @@ export const BannersClient = ({ initialBanners, categoryOptions, productOptions 
             {/* Preview em tempo real */}
             <BannerPreview form={form} mode={previewTab} />
 
-            {/* Controles de enquadramento para o modo ativo */}
-            <FramingEditor form={form} mode={previewTab} setForm={setForm} />
+            <div className="flex items-start gap-2 text-xs text-muted bg-dark-alt rounded-lg p-2.5">
+              <Info size={13} className="flex-shrink-0 mt-0.5 text-accent/70" />
+              <span>
+                A imagem aparece sempre inteira, sem corte nem zoom. Use exatamente 2400×560 (desktop) e 1200×600 (celular)
+                pra preencher a faixa toda — em outra proporção sobram faixas nas laterais.
+              </span>
+            </div>
           </div>
 
           {/* -- Campos de conteúdo -- */}
