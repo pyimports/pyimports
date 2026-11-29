@@ -7,6 +7,7 @@ import { Eye } from "lucide-react";
 import { SearchInput } from "@/components/common/SearchInput";
 import { Select } from "@/components/common/Select";
 import { OrderStatusSelect } from "@/components/admin/OrderStatusSelect";
+import { ProofQuickActions } from "@/components/admin/ProofQuickActions";
 import { formatCurrency, formatDate, formatTime } from "@/lib/formatters";
 import { updateOrderStatus } from "@/lib/actions/orders";
 import { routes } from "@/lib/routes";
@@ -171,10 +172,14 @@ export function PedidosClient({ initialOrders, proofSubmittedIds = [] }: Props) 
                     {formatCurrency(order.total)}
                   </td>
                   <td className="px-4 py-3">
-                    <OrderStatusSelect
-                      currentStatus={order.status}
-                      onStatusChange={handleStatusChange(order.id)}
-                    />
+                    {proofSet.has(order.id) ? (
+                      <ProofQuickActions orderId={order.id} orderNumber={order.order_number} />
+                    ) : (
+                      <OrderStatusSelect
+                        currentStatus={order.status}
+                        onStatusChange={handleStatusChange(order.id)}
+                      />
+                    )}
                   </td>
                   <td className="px-4 py-3">
                     <Link href={routes.admin.pedido(order.id)}>

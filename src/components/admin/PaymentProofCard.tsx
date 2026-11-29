@@ -8,7 +8,7 @@ import { Badge } from "@/components/common/Badge";
 import { formatDateTime } from "@/lib/formatters";
 import { approvePaymentProof, rejectPaymentProof, type AdminPaymentProof } from "@/lib/actions/payment-proof";
 
-const QUICK_REASONS = [
+export const QUICK_REASONS = [
   "Comprovante ilegível",
   "Valor diferente do pedido",
   "Pagamento não caiu na conta",

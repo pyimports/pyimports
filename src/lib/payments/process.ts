@@ -56,6 +56,15 @@ export async function processPaymentResult({
       .eq("id", orderId);
     if (confirmError) return { error: confirmError.message };
 
+    // Comprovante que estava "em análise" fecha como aprovado, seja qual for o
+    // caminho da confirmação (botão do comprovante, seletor de status, cartão).
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    await (service as any)
+      .from("orders")
+      .update({ payment_proof_status: "approved", payment_proof_reviewed_at: confirmedAt })
+      .eq("id", orderId)
+      .eq("payment_proof_status", "submitted");
+
     // Pedido já tinha sido cancelado (ex: gateway avisou "expirado" antes de
     // confirmar o pagamento de verdade) — reativa em vez de deixar o dinheiro
     // do cliente "perdido" num pedido cancelado. Nota diferente pra chamar
