@@ -6,33 +6,74 @@ import type { HomeBanner } from "@/types";
 
 interface HeroBannerCarouselProps {
   banners: HomeBanner[];
+  // Configurados em Admin → Banners → "Carrossel da home".
+  autoplay?: boolean;
+  intervalSeconds?: number;
+  transition?: "slide" | "fade";
 }
 
-const AUTOPLAY_INTERVAL = 5000;
-const SWIPE_THRESHOLD   = 50;
+const SWIPE_THRESHOLD = 50;
+const SLIDE_MS = 700;
 
-export const HeroBannerCarousel = ({ banners }: HeroBannerCarouselProps) => {
-  const [current, setCurrent] = useState(0);
-  const [paused, setPaused]   = useState(false);
-  const timerRef              = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const touchStartX           = useRef(0);
-  const touchStartY           = useRef(0);
-
+export const HeroBannerCarousel = ({
+  banners,
+  autoplay = true,
+  intervalSeconds = 5,
+  transition = "slide",
+}: HeroBannerCarouselProps) => {
   const total = banners.length;
+  const isSlide = transition === "slide" && total > 1;
+
+  // No modo "deslizar" o trilho tem uma cópia do 1º banner no fim: do último
+  // pro primeiro ele continua andando pro lado (igual carrossel) e, quando a
+  // animação termina na cópia, volta pro 1º de verdade sem animação.
+  const [index, setIndex]       = useState(0);
+  const [animate, setAnimate]   = useState(true);
+  const [paused, setPaused]     = useState(false);
+  const timerRef                = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const touchStartX             = useRef(0);
+  const touchStartY             = useRef(0);
+
+  const current = total > 0 ? index % total : 0;
 
   const goTo = useCallback(
-    (index: number) => setCurrent(((index % total) + total) % total),
-    [total]
+    (i: number) => {
+      setAnimate(true);
+      if (isSlide) {
+        // -1 (antes do 1º) vira o último, sem cópia do lado esquerdo.
+        setIndex(i < 0 ? total - 1 : Math.min(i, total));
+      } else {
+        setIndex(((i % total) + total) % total);
+      }
+    },
+    [isSlide, total]
   );
 
-  const prev = useCallback(() => goTo(current - 1), [current, goTo]);
-  const next = useCallback(() => goTo(current + 1), [current, goTo]);
+  const next = useCallback(() => goTo(index + 1), [index, goTo]);
+  const prev = useCallback(() => goTo(index - 1), [index, goTo]);
+
+  // Chegou na cópia do 1º → pula pro 1º real sem animação.
+  useEffect(() => {
+    if (!isSlide || index !== total) return;
+    const t = setTimeout(() => {
+      setAnimate(false);
+      setIndex(0);
+    }, SLIDE_MS);
+    return () => clearTimeout(t);
+  }, [index, isSlide, total]);
+
+  // Religa a animação depois do pulo silencioso.
+  useEffect(() => {
+    if (animate) return;
+    const r = requestAnimationFrame(() => requestAnimationFrame(() => setAnimate(true)));
+    return () => cancelAnimationFrame(r);
+  }, [animate]);
 
   useEffect(() => {
-    if (paused || total <= 1) return;
-    timerRef.current = setTimeout(next, AUTOPLAY_INTERVAL);
+    if (!autoplay || paused || total <= 1) return;
+    timerRef.current = setTimeout(next, Math.max(2, intervalSeconds) * 1000);
     return () => { if (timerRef.current) clearTimeout(timerRef.current); };
-  }, [current, paused, total, next]);
+  }, [index, paused, total, next, autoplay, intervalSeconds]);
 
   const handleTouchStart = (e: React.TouchEvent) => {
     touchStartX.current = e.touches[0].clientX;
@@ -40,32 +81,40 @@ export const HeroBannerCarousel = ({ banners }: HeroBannerCarouselProps) => {
   };
 
   // Em telas de toque, o navegador às vezes dispara um mouseenter sintético
-  // sem o mouseleave correspondente (emulação de :hover) — o autoplay ficava
-  // pausado pra sempre depois do primeiro toque. Garante que nunca fica
-  // travado em "pausado" por causa disso.
+  // sem o mouseleave correspondente — garante que o autoplay não fica travado.
   const handleTouchEnd = (e: React.TouchEvent) => {
     const dx = touchStartX.current - e.changedTouches[0].clientX;
     const dy = touchStartY.current - e.changedTouches[0].clientY;
     if (Math.abs(dx) > Math.abs(dy) && Math.abs(dx) > SWIPE_THRESHOLD) {
       e.preventDefault();
-      dx > 0 ? next() : prev();
+      if (dx > 0) next(); else prev();
     }
     setPaused(false);
   };
 
   if (total === 0) return null;
 
+  const renderSlide = (b: HomeBanner) => (
+    <BannerSlide
+      imageUrl={b.image_url}
+      mobileImageUrl={b.image_mobile_url}
+      desktopPosX={b.desktop_object_position_x ?? 50}
+      desktopPosY={b.desktop_object_position_y ?? 50}
+      desktopScale={b.desktop_scale ?? 1}
+      mobilePosX={b.mobile_object_position_x ?? (b.desktop_object_position_x ?? 50)}
+      mobilePosY={b.mobile_object_position_y ?? (b.desktop_object_position_y ?? 50)}
+      mobileScale={b.mobile_scale ?? (b.desktop_scale ?? 1)}
+      title={b.title}
+      subtitle={b.subtitle}
+      linkUrl={b.link_url}
+      quantityPricing={b.linked_product}
+    />
+  );
+
   return (
     /*
-     * Full-bleed (mesmo formato da Loja Ocampos): o banner ocupa 100% da
-     * largura da tela, encostado nas laterais, sem cantos arredondados nem
-     * borda — tanto no celular quanto no desktop. Faixa baixa pra não
-     * dominar a tela:
-     *   aspect-[2/1]      → celular (imagem mobile 1200×600)
-     *   sm:aspect-[30/7]  → tablet e desktop (imagem desktop 2400×560)
-     * Mesmas proporções que o admin recomenda — imagem no tamanho
-     * recomendado aparece inteira, sem corte.
-     * As mesmas proporções são usadas no BannerPreview do admin.
+     * Full-bleed: 100% da largura da tela. Proporções iguais às recomendadas
+     * no admin (celular 1200×600 → 2:1; desktop 2400×560 → 30:7), sem corte.
      */
     <section
       className="relative w-full aspect-[2/1] sm:aspect-[30/7] overflow-hidden select-none"
@@ -74,57 +123,59 @@ export const HeroBannerCarousel = ({ banners }: HeroBannerCarouselProps) => {
       onTouchStart={handleTouchStart}
       onTouchEnd={handleTouchEnd}
     >
-      {/* Slides — pré-carrega todos, exibe apenas o atual */}
-      {banners.map((b, i) => (
+      {isSlide ? (
         <div
-          key={b.id}
-          aria-hidden={i !== current}
-          className={[
-            "absolute inset-0 transition-opacity duration-700",
-            i === current ? "opacity-100" : "opacity-0 pointer-events-none",
-          ].join(" ")}
-          // Camada própria já pintada: no Safari do iPhone o banner que
-          // surgia por esmaecimento às vezes ficava branco.
-          style={{ willChange: "opacity", transform: "translateZ(0)", WebkitBackfaceVisibility: "hidden", backfaceVisibility: "hidden" }}
+          className="absolute inset-0 flex"
+          style={{
+            transform: `translate3d(-${index * 100}%, 0, 0)`,
+            transition: animate ? `transform ${SLIDE_MS}ms cubic-bezier(0.32, 0.72, 0, 1)` : "none",
+            willChange: "transform",
+          }}
         >
-          <BannerSlide
-            imageUrl={b.image_url}
-            mobileImageUrl={b.image_mobile_url}
-            desktopPosX={b.desktop_object_position_x ?? 50}
-            desktopPosY={b.desktop_object_position_y ?? 50}
-            desktopScale={b.desktop_scale ?? 1}
-            mobilePosX={b.mobile_object_position_x ?? (b.desktop_object_position_x ?? 50)}
-            mobilePosY={b.mobile_object_position_y ?? (b.desktop_object_position_y ?? 50)}
-            mobileScale={b.mobile_scale ?? (b.desktop_scale ?? 1)}
-            title={b.title}
-            subtitle={b.subtitle}
-            linkUrl={b.link_url}
-            quantityPricing={b.linked_product}
-          />
+          {[...banners, banners[0]].map((b, i) => (
+            <div
+              key={i === total ? `${b.id}-clone` : b.id}
+              aria-hidden={i % total !== current}
+              className="relative w-full h-full flex-shrink-0"
+            >
+              {renderSlide(b)}
+            </div>
+          ))}
         </div>
-      ))}
-
-      {/* Sem setas laterais — atrapalhavam a leitura do texto do banner.
-          Navegação continua disponível via dots, swipe (mobile) e autoplay. */}
-      {total > 1 && (
-        <>
-          {/* Indicadores / dots */}
-          <div className="absolute bottom-3 sm:bottom-5 left-0 right-0 z-20 flex justify-center gap-2">
-            {banners.map((_, i) => (
-              <button
-                key={i}
-                onClick={() => goTo(i)}
-                aria-label={`Ir para banner ${i + 1}`}
-                className={[
-                  "rounded-full transition-all duration-300 touch-manipulation",
-                  i === current
-                    ? "w-6 h-2.5 bg-accent"
-                    : "w-2.5 h-2.5 bg-white/40 hover:bg-white/70",
-                ].join(" ")}
-              />
-            ))}
+      ) : (
+        banners.map((b, i) => (
+          <div
+            key={b.id}
+            aria-hidden={i !== current}
+            className={[
+              "absolute inset-0 transition-opacity duration-700",
+              i === current ? "opacity-100" : "opacity-0 pointer-events-none",
+            ].join(" ")}
+            // Camada própria já pintada: no Safari do iPhone o banner que
+            // surgia por esmaecimento às vezes ficava branco.
+            style={{ willChange: "opacity", transform: "translateZ(0)", WebkitBackfaceVisibility: "hidden", backfaceVisibility: "hidden" }}
+          >
+            {renderSlide(b)}
           </div>
-        </>
+        ))
+      )}
+
+      {total > 1 && (
+        <div className="absolute bottom-3 sm:bottom-5 left-0 right-0 z-20 flex justify-center gap-2">
+          {banners.map((_, i) => (
+            <button
+              key={i}
+              onClick={() => goTo(i)}
+              aria-label={`Ir para banner ${i + 1}`}
+              className={[
+                "rounded-full transition-all duration-300 touch-manipulation",
+                i === current
+                  ? "w-6 h-2.5 bg-accent"
+                  : "w-2.5 h-2.5 bg-white/40 hover:bg-white/70",
+              ].join(" ")}
+            />
+          ))}
+        </div>
       )}
     </section>
   );

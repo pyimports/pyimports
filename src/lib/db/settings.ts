@@ -53,6 +53,43 @@ export const getPublicStoreSettings = cache(async (): Promise<PublicStoreSetting
   }
 });
 
+export interface BannerCarouselSettings {
+  autoplay: boolean;
+  intervalSeconds: number;
+  transition: "slide" | "fade";
+}
+
+export const DEFAULT_CAROUSEL_SETTINGS: BannerCarouselSettings = {
+  autoplay: true,
+  intervalSeconds: 5,
+  transition: "slide",
+};
+
+// Carrossel dos banners da home (Admin → Banners). Colunas da migração 048.
+export const getBannerCarouselSettings = cache(async (): Promise<BannerCarouselSettings> => {
+  try {
+    const supabase = await createClient();
+    const { data, error } = await supabase
+      .from("store_settings_public")
+      .select("banner_autoplay, banner_interval_seconds, banner_transition" as "store_name")
+      .eq("lock", true)
+      .single();
+    if (error || !data) return DEFAULT_CAROUSEL_SETTINGS;
+    const row = data as unknown as {
+      banner_autoplay: boolean | null;
+      banner_interval_seconds: number | null;
+      banner_transition: string | null;
+    };
+    return {
+      autoplay: row.banner_autoplay ?? true,
+      intervalSeconds: Math.min(30, Math.max(2, Number(row.banner_interval_seconds ?? 5))),
+      transition: row.banner_transition === "fade" ? "fade" : "slide",
+    };
+  } catch {
+    return DEFAULT_CAROUSEL_SETTINGS;
+  }
+});
+
 export interface ShippingPaymentLinkSetting {
   id: string;
   label: string;

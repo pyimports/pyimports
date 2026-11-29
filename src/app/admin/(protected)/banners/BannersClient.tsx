@@ -3,7 +3,7 @@
 import React, { useRef, useState, useTransition } from "react";
 import {
   Plus, Trash2, Eye, EyeOff, Upload, X, CheckCircle2,
-  AlertCircle, Monitor, Smartphone, RefreshCw, Info, GripVertical,
+  AlertCircle, Monitor, Smartphone, RefreshCw, Info, GripVertical, ChevronUp, ChevronDown,
 } from "lucide-react";
 import { Button } from "@/components/common/Button";
 import { Input } from "@/components/common/Input";
@@ -441,7 +441,6 @@ export const BannersClient = ({ initialBanners, categoryOptions, productOptions 
         link_category_id:    form.link_type === "category" ? form.link_category_id : null,
         link_url:            form.link_type === "url" ? form.link_url : "",
         is_active:           form.is_active,
-        display_order:       Number(form.display_order),
         desktop_object_position_x: form.desktop_object_position_x,
         desktop_object_position_y: form.desktop_object_position_y,
         desktop_scale:             form.desktop_scale,
@@ -481,11 +480,12 @@ export const BannersClient = ({ initialBanners, categoryOptions, productOptions 
           title:               payload.title    || null,
           subtitle:            payload.subtitle || null,
           link_url:            res.link_url,
+          display_order:       res.display_order,
           storage_path:        payload.storage_path    || null,
           image_mobile_url:    payload.image_mobile_url    || null,
           mobile_storage_path: payload.mobile_storage_path || null,
         };
-        setBanners((prev) => [...prev, newBanner].sort((a, b) => a.display_order - b.display_order));
+        setBanners((prev) => [...prev, newBanner]);
         showToast("ok", "Banner criado!");
         setLastSavedAt(Date.now());
       }
@@ -510,10 +510,12 @@ export const BannersClient = ({ initialBanners, categoryOptions, productOptions 
     setDraggedId(null);
     setDragOverId(null);
     if (!sourceId || sourceId === targetId) return;
+    moveBanner(banners.findIndex((b) => b.id === sourceId), banners.findIndex((b) => b.id === targetId));
+  };
 
-    const fromIdx = banners.findIndex((b) => b.id === sourceId);
-    const toIdx = banners.findIndex((b) => b.id === targetId);
-    if (fromIdx === -1 || toIdx === -1) return;
+  // Mesma coisa pelas setas ↑ ↓ (mais fácil que arrastar, e funciona no celular).
+  const moveBanner = (fromIdx: number, toIdx: number) => {
+    if (fromIdx === -1 || toIdx < 0 || toIdx >= banners.length || fromIdx === toIdx) return;
 
     const reordered = [...banners];
     const [moved] = reordered.splice(fromIdx, 1);
@@ -524,6 +526,7 @@ export const BannersClient = ({ initialBanners, categoryOptions, productOptions 
     startTransition(async () => {
       const res = await reorderBanners(orderedIds);
       if (res.error) showToast("err", res.error);
+      else showToast("ok", "Ordem salva — a home já segue essa posição.");
     });
   };
 
@@ -733,13 +736,7 @@ export const BannersClient = ({ initialBanners, categoryOptions, productOptions 
                   : "A URL é gerada automaticamente a partir do item selecionado."}
               </p>
             </div>
-            <Input
-              label="Ordem de exibição"
-              type="number"
-              value={String(form.display_order)}
-              onChange={(e) => setForm((f) => ({ ...f, display_order: Number(e.target.value) }))}
-            />
-            <div className="flex items-center gap-3 pt-6">
+            <div className="flex items-center gap-3 pt-2">
               <Toggle
                 checked={form.is_active}
                 onChange={(v) => setForm((f) => ({ ...f, is_active: v }))}
@@ -781,10 +778,10 @@ export const BannersClient = ({ initialBanners, categoryOptions, productOptions 
           {banners.length > 1 && (
             <p className="text-xs text-muted flex items-center gap-1.5">
               <GripVertical size={13} />
-              Arraste os banners pra definir a ordem em que aparecem na home.
+              Arraste ou use as setas ↑ ↓ — o 1º da lista é o primeiro banner da home.
             </p>
           )}
-          {banners.map((b) => (
+          {banners.map((b, idx) => (
             <div
               key={b.id}
               draggable={banners.length > 1}
@@ -804,10 +801,38 @@ export const BannersClient = ({ initialBanners, categoryOptions, productOptions 
               ].join(" ")}
             >
               {banners.length > 1 && (
-                <span className="text-muted/60 flex-shrink-0">
-                  <GripVertical size={16} />
-                </span>
+                <div className="flex flex-col items-center flex-shrink-0 -my-1">
+                  <button
+                    type="button"
+                    onClick={() => moveBanner(idx, idx - 1)}
+                    disabled={idx === 0 || isPending}
+                    title="Subir"
+                    className="p-0.5 rounded text-muted hover:text-accent disabled:opacity-20 disabled:hover:text-muted transition-colors"
+                  >
+                    <ChevronUp size={16} />
+                  </button>
+                  <GripVertical size={14} className="text-muted/50" />
+                  <button
+                    type="button"
+                    onClick={() => moveBanner(idx, idx + 1)}
+                    disabled={idx === banners.length - 1 || isPending}
+                    title="Descer"
+                    className="p-0.5 rounded text-muted hover:text-accent disabled:opacity-20 disabled:hover:text-muted transition-colors"
+                  >
+                    <ChevronDown size={16} />
+                  </button>
+                </div>
               )}
+
+              <span
+                className={[
+                  "w-8 h-8 flex-shrink-0 rounded-full flex items-center justify-center text-sm font-extrabold",
+                  idx === 0 ? "bg-accent text-white" : "bg-dark-alt text-dark-text border border-dark-border",
+                ].join(" ")}
+                title={`Posição ${idx + 1} na home`}
+              >
+                {idx + 1}º
+              </span>
 
               {/* Thumbnail desktop */}
               <div className="relative w-28 h-16 flex-shrink-0 rounded-lg overflow-hidden bg-dark-alt">
@@ -847,7 +872,7 @@ export const BannersClient = ({ initialBanners, categoryOptions, productOptions 
                   <p className="text-xs text-muted truncate">{b.subtitle}</p>
                 )}
                 <div className="flex items-center gap-3 mt-1 text-xs text-muted">
-                  <span>Ordem: {b.display_order}</span>
+                  <span>{idx === 0 ? "Primeiro na home" : `Posição ${idx + 1}`}</span>
                   {b.image_mobile_url && <span className="text-accent">+ imagem mobile</span>}
                   {b.link_url && <span className="truncate max-w-[160px]">→ {b.link_url}</span>}
                 </div>

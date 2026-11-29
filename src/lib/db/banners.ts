@@ -8,7 +8,8 @@ export async function getActiveBanners(): Promise<HomeBanner[]> {
     .from("home_banners")
     .select("*")
     .eq("is_active", true)
-    .order("display_order", { ascending: true });
+    .order("display_order", { ascending: true })
+    .order("created_at", { ascending: true });
 
   if (error) throw error;
   const banners = (data ?? []) as HomeBanner[];

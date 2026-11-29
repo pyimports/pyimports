@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { createServiceClient } from "@/lib/supabase/server";
+import { createUntypedServiceClient } from "@/lib/supabase/untyped";
 import { requireAdmin, requireAdminWrite } from "@/lib/auth/admin-guard";
 import { routes } from "@/lib/routes";
 import type { HomeBanner } from "@/types";
@@ -71,20 +72,33 @@ export async function getAllBanners(): Promise<HomeBanner[]> {
   const { data, error } = await service
     .from("home_banners")
     .select("*")
-    .order("display_order", { ascending: true });
+    .order("display_order", { ascending: true })
+    .order("created_at", { ascending: true });
   if (error) throw error;
   return (data ?? []) as HomeBanner[];
 }
 
 export async function createBanner(
   formData: BannerFormData
-): Promise<{ id: string; link_url: string | null } | { error: string }> {
+): Promise<{ id: string; link_url: string | null; display_order: number } | { error: string }> {
   const guard = await requireAdminWrite();
   if ("error" in guard) return guard;
 
   if (!formData.image_url) return { error: "image_url é obrigatório" };
 
   const service = createServiceClient();
+
+  // Banner novo entra no fim da fila (nunca empata com os que já existem).
+  let displayOrder = formData.display_order;
+  if (displayOrder === undefined) {
+    const { data: last } = await service
+      .from("home_banners")
+      .select("display_order")
+      .order("display_order", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    displayOrder = last ? Number(last.display_order) + 1 : 0;
+  }
 
   const resolved = await resolveLinkUrl(service, formData);
   if (resolved.error) return { error: resolved.error };
@@ -104,7 +118,7 @@ export async function createBanner(
       link_product_id:           formData.link_type === "product" ? formData.link_product_id : null,
       link_category_id:          formData.link_type === "category" ? formData.link_category_id : null,
       is_active:                 formData.is_active                 ?? true,
-      display_order:             formData.display_order             ?? 0,
+      display_order:             displayOrder,
       desktop_object_position_x: formData.desktop_object_position_x ?? 50,
       desktop_object_position_y: formData.desktop_object_position_y ?? 50,
       desktop_scale:             formData.desktop_scale             ?? 1,
@@ -118,7 +132,7 @@ export async function createBanner(
   if (error) return { error: error.message };
   revalidatePath("/");
   revalidatePath("/admin/banners");
-  return { id: data.id, link_url: resolved.link_url };
+  return { id: data.id, link_url: resolved.link_url, display_order: displayOrder };
 }
 
 export async function updateBanner(
@@ -193,6 +207,31 @@ export async function toggleBannerActive(
 // completa de IDs na ordem final desejada; cada banner recebe
 // display_order = sua posição (índice) nessa lista.
 // ---------------------------------------------------------------------------
+
+export async function saveBannerCarouselSettings(input: {
+  autoplay: boolean;
+  intervalSeconds: number;
+  transition: "slide" | "fade";
+}): Promise<{ error?: string }> {
+  const guard = await requireAdminWrite();
+  if ("error" in guard) return guard;
+
+  const seconds = Math.round(Number(input.intervalSeconds));
+  if (!Number.isFinite(seconds) || seconds < 2 || seconds > 30) {
+    return { error: "O tempo de cada banner precisa ficar entre 2 e 30 segundos." };
+  }
+  const transition = input.transition === "fade" ? "fade" : "slide";
+
+  const { error } = await createUntypedServiceClient()
+    .from("store_settings_public")
+    .update({ banner_autoplay: !!input.autoplay, banner_interval_seconds: seconds, banner_transition: transition })
+    .eq("lock", true);
+  if (error) return { error: error.message };
+
+  revalidatePath("/");
+  revalidatePath("/admin/banners");
+  return {};
+}
 
 export async function reorderBanners(orderedIds: string[]): Promise<{ error?: string }> {
   const guard = await requireAdminWrite();

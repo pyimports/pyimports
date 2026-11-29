@@ -15,7 +15,7 @@ import { getFeaturedProducts, getProductsByCategoryIds as dbGetProductsByCategor
 import { routes } from "@/lib/routes";
 import { getActiveAnnouncements } from "@/lib/db/announcements";
 import { getActiveBanners } from "@/lib/db/banners";
-import { getPublicStoreSettings, isMaintenanceModeActive } from "@/lib/db/settings";
+import { getBannerCarouselSettings, getPublicStoreSettings, isMaintenanceModeActive } from "@/lib/db/settings";
 import { generateStoreWhatsAppLink } from "@/lib/whatsapp";
 import { mockCategories } from "@/data/mock-categories";
 import { getProductsByCategoryIds as mockGetProductsByCategoryIds } from "@/data/mock-products";
@@ -59,6 +59,8 @@ export default async function HomePage() {
     announcements = [];
   }
 
+  const carousel = await getBannerCarouselSettings();
+
   let banners: HomeBanner[] = [];
   try {
     banners = await getActiveBanners();
@@ -79,7 +81,12 @@ export default async function HomePage() {
         {/* Banner fora do Container: ocupa a largura toda da tela */}
         {banners.length > 0 && (
           <div className="mt-4 sm:mt-6">
-            <HeroBannerCarousel banners={banners} />
+            <HeroBannerCarousel
+              banners={banners}
+              autoplay={carousel.autoplay}
+              intervalSeconds={carousel.intervalSeconds}
+              transition={carousel.transition}
+            />
           </div>
         )}
         <div className="pt-8 pb-16">
