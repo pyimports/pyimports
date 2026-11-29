@@ -9,7 +9,10 @@ import { HeroBannerCarousel } from "@/components/public/HeroBannerCarousel";
 import { EmptyState } from "@/components/common/EmptyState";
 import { Container } from "@/components/common/SectionHeader";
 import { getTopLevelCategories as dbGetTopLevelCategories } from "@/lib/db/categories";
-import { getProductsByCategoryIds as dbGetProductsByCategoryIds } from "@/lib/db/products";
+import Link from "next/link";
+import { ArrowRight } from "lucide-react";
+import { getFeaturedProducts, getProductsByCategoryIds as dbGetProductsByCategoryIds } from "@/lib/db/products";
+import { routes } from "@/lib/routes";
 import { getActiveAnnouncements } from "@/lib/db/announcements";
 import { getActiveBanners } from "@/lib/db/banners";
 import { getPublicStoreSettings, isMaintenanceModeActive } from "@/lib/db/settings";
@@ -36,11 +39,17 @@ export default async function HomePage() {
     categories = mockCategories.filter((c) => c.is_active && !c.parent_id);
   }
 
+  // Home mostra só os DESTAQUES (marcados com a estrela em Admin → Produtos).
+  // Enquanto nenhum estiver marcado, mostra os 8 primeiros do catálogo pra
+  // home não ficar vazia.
   let products: Product[];
   try {
-    products = await dbGetProductsByCategoryIds(categories.map((c) => c.id));
+    products = await getFeaturedProducts();
+    if (products.length === 0) {
+      products = (await dbGetProductsByCategoryIds(categories.map((c) => c.id))).slice(0, 8);
+    }
   } catch {
-    products = mockGetProductsByCategoryIds(categories.map((c) => c.id));
+    products = mockGetProductsByCategoryIds(categories.map((c) => c.id)).slice(0, 8);
   }
 
   let announcements: Announcement[] = [];
@@ -57,9 +66,6 @@ export default async function HomePage() {
     banners = [];
   }
 
-  const sections = categories
-    .map((cat) => ({ category: cat, products: products.filter((p) => p.category_id === cat.id) }))
-    .filter((s) => s.products.length > 0);
 
   return (
     <>
@@ -79,36 +85,41 @@ export default async function HomePage() {
         <div className="pt-8 pb-16">
           <Container>
 
-            <div className="mb-4 text-center">
-              <h1 className="text-3xl md:text-5xl font-extrabold uppercase text-dark-text mb-2 tracking-wide">Todos os produtos</h1>
-              <p className="text-sm text-muted/70">
-                {products.length} produto{products.length !== 1 ? "s" : ""} disponíve{products.length !== 1 ? "is" : "l"}
-              </p>
+            <div className="flex flex-col items-center text-center mb-8">
+              <span className="inline-flex items-center px-4 py-1 rounded-full border border-accent/40 bg-accent/10 text-[11px] font-bold uppercase tracking-[0.2em] text-accent">
+                Destaques
+              </span>
+              <h1 className="mt-4 text-3xl md:text-4xl font-extrabold text-dark-text tracking-tight">Produtos em destaque</h1>
+              <p className="mt-2 text-sm text-muted">Selecionados pela nossa equipe para você</p>
+              <Link
+                href={routes.produtos}
+                className="mt-5 inline-flex items-center gap-1.5 text-sm font-semibold text-dark-text/80 hover:text-accent transition-colors"
+              >
+                Ver todos <ArrowRight size={15} />
+              </Link>
             </div>
 
-            <div className="divider-gold my-6" />
-
-            {sections.length === 0 ? (
+            {products.length === 0 ? (
               <EmptyState
                 title="Sem produtos disponíveis"
                 description="Novos produtos serão adicionados em breve."
               />
             ) : (
-              <div className="space-y-14">
-                {sections.map(({ category, products: catProducts }) => (
-                  <section key={category.id}>
-                    <h2 className="text-xl md:text-2xl font-bold text-dark-text tracking-tight mb-6">
-                      {category.name}
-                    </h2>
-                    <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 lg:gap-6">
-                      {catProducts.map((product) => (
-                        <ProductCard key={product.id} product={product} />
-                      ))}
-                    </div>
-                  </section>
+              <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 lg:gap-6">
+                {products.map((product) => (
+                  <ProductCard key={product.id} product={product} />
                 ))}
               </div>
             )}
+
+            <div className="mt-12 flex justify-center">
+              <Link
+                href={routes.produtos}
+                className="inline-flex items-center gap-2 px-7 py-3 rounded-full bg-accent text-white text-sm font-bold hover:brightness-110 transition"
+              >
+                Ver todos os produtos <ArrowRight size={16} />
+              </Link>
+            </div>
           </Container>
         </div>
       </main>
