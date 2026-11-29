@@ -2,7 +2,7 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import {
   LayoutDashboard,
   ShoppingCart,
@@ -14,6 +14,7 @@ import {
   LogOut,
   ChevronLeft,
   ChevronRight,
+  ChevronDown,
   Grid3x3,
   Image,
   Smartphone,
@@ -24,6 +25,7 @@ import {
 } from "lucide-react";
 import { routes } from "@/lib/routes";
 import { logoutAdmin } from "@/lib/actions/auth";
+import { CONFIG_GROUPS, resolveConfigSection } from "@/lib/admin-config-sections";
 
 const NAV_GROUPS = [
   {
@@ -64,6 +66,12 @@ const NAV_GROUPS = [
 export const AdminSidebar = () => {
   const pathname = usePathname();
   const [collapsed, setCollapsed] = useState(false);
+  const searchParams = useSearchParams();
+  const onConfig = pathname.startsWith(routes.admin.configuracoes);
+  const currentSection = resolveConfigSection(searchParams.get("aba") ?? undefined);
+  // Submenu de Configurações: aberto quando está nela; dá pra abrir/fechar na seta.
+  const [configOpen, setConfigOpen] = useState(onConfig);
+  const showConfigMenu = !collapsed && (configOpen || onConfig);
 
   const isActive = (href: string) =>
     pathname === href || pathname.startsWith(href + "/");
@@ -120,10 +128,52 @@ export const AdminSidebar = () => {
                     >
                       <item.icon size={18} className="flex-shrink-0" />
                       {!collapsed && <span className="truncate">{item.label}</span>}
-                      {active && !collapsed && (
+                      {active && !collapsed && item.href !== routes.admin.configuracoes && (
                         <span className="ml-auto w-1.5 h-1.5 rounded-full bg-accent" />
                       )}
+                      {item.href === routes.admin.configuracoes && !collapsed && (
+                        <span
+                          role="button"
+                          tabIndex={0}
+                          aria-label={showConfigMenu ? "Fechar subcategorias" : "Abrir subcategorias"}
+                          onClick={(e) => { e.preventDefault(); e.stopPropagation(); setConfigOpen((v) => !(v || onConfig)); }}
+                          className="ml-auto p-0.5 rounded text-muted hover:text-dark-text"
+                        >
+                          <ChevronDown size={14} className={`transition-transform ${showConfigMenu ? "rotate-180" : ""}`} />
+                        </span>
+                      )}
                     </Link>
+
+                    {item.href === routes.admin.configuracoes && showConfigMenu && (
+                      <div className="mt-1 mb-1 ml-4 pl-3 border-l border-dark-border space-y-2.5 py-1">
+                        {CONFIG_GROUPS.map((g) => (
+                          <div key={g.label}>
+                            <p className="text-[10px] font-semibold text-muted/70 uppercase tracking-wider px-2 mb-0.5">{g.label}</p>
+                            <ul className="space-y-0.5">
+                              {g.sections.map((s) => {
+                                const subActive = onConfig && currentSection === s.id;
+                                return (
+                                  <li key={s.id}>
+                                    <Link
+                                      href={`${routes.admin.configuracoes}?aba=${s.id}`}
+                                      className={[
+                                        "flex items-center gap-2 px-2 py-1.5 rounded-md text-[13px] transition-colors",
+                                        subActive
+                                          ? "bg-accent/10 text-dark-text font-semibold"
+                                          : "text-muted hover:text-dark-text hover:bg-dark-hover",
+                                      ].join(" ")}
+                                    >
+                                      <span className={`w-1.5 h-1.5 rounded-full flex-shrink-0 ${subActive ? "bg-accent" : "bg-dark-border-light"}`} />
+                                      <span className="truncate">{s.label}</span>
+                                    </Link>
+                                  </li>
+                                );
+                              })}
+                            </ul>
+                          </div>
+                        ))}
+                      </div>
+                    )}
                   </li>
                 );
               })}
