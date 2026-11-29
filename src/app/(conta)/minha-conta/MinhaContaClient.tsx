@@ -114,6 +114,8 @@ export function MinhaContaClient({ initialAccount, initialTab, accessKey, whatsa
   }, [accessKey]);
 
   useEffect(() => { loadOrders(); }, [loadOrders]);
+  // Link pra /minha-conta?aba=... dentro do próprio painel troca a aba.
+  useEffect(() => { setTab(initialTab); setOpenOrder(null); }, [initialTab]);
 
   const go = (next: AccountTab) => {
     setTab(next);
@@ -854,7 +856,7 @@ function Help({ whatsappNumber, whatsappMessage }: { whatsappNumber: string; wha
       </Card>
       {[
         { href: "/atendimento", title: "Perguntas frequentes", text: "Pagamento, envio, prazos e mais." },
-        { href: "/acompanhar-pedido", title: "Rastrear pedido", text: "Status e etiqueta de envio." },
+        { href: "/minha-conta?aba=pedidos", title: "Rastrear pedido", text: "Status e etiqueta de envio." },
       ].map((l) => (
         <Link key={l.href} href={l.href} className="group">
           <Card className="p-6 h-full hover:border-accent/40 transition-colors">

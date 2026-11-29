@@ -11,11 +11,14 @@ export const dynamic = "force-dynamic";
 const TABS: AccountTab[] = ["inicio", "pedidos", "dados", "seguranca", "avaliacoes", "ajuda"];
 
 export default async function MinhaContaPage({ searchParams }: { searchParams: Promise<{ aba?: string }> }) {
-  const account = await getMyAccount();
-  if (!account) redirect("/entrar?next=/minha-conta");
-
   const aba = (await searchParams).aba;
   const initialTab = (TABS.includes(aba as AccountTab) ? aba : "inicio") as AccountTab;
+
+  const account = await getMyAccount();
+  if (!account) {
+    const back = initialTab === "inicio" ? "/minha-conta" : `/minha-conta?aba=${initialTab}`;
+    redirect(`/entrar?next=${encodeURIComponent(back)}`);
+  }
   const settings = await getPublicStoreSettings();
 
   return (

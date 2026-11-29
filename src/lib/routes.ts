@@ -9,7 +9,8 @@ export const routes = {
   checkout: "/checkout",
   pagamento: (orderId: string) => `/pagamento/${orderId}`,
   pedidoConfirmado: (orderId: string) => `/pedido-confirmado/${orderId}`,
-  acompanharPedido: "/acompanhar-pedido",
+  // Acompanhar pedido = painel Minha conta → Meus pedidos.
+  acompanharPedido: "/minha-conta?aba=pedidos",
   atendimento: "/atendimento",
   avaliacoes: "/avaliacoes",
 
