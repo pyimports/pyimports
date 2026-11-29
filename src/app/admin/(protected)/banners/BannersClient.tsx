@@ -186,11 +186,11 @@ function BannerPreview({ form, mode }: { form: FormState; mode: "desktop" | "mob
   const isDesktop = mode === "desktop";
   const containerClass = isDesktop ? "w-full" : "w-48 mx-auto";
 
-  // Mesmas proporções da Home: 3:1 no desktop (1800×600) e 16:9 no celular
-  // (1280×720) — o que aparece aqui é exatamente o que aparece no site.
+  // Mesmas proporções da Home: 30:7 no desktop (2400×560) e 2:1 no celular
+  // (1200×600) — o que aparece aqui é exatamente o que aparece no site.
   const aspectStyle = isDesktop
-    ? { aspectRatio: "3 / 1" }
-    : { aspectRatio: "16 / 9" };
+    ? { aspectRatio: "30 / 7" }
+    : { aspectRatio: "2 / 1" };
 
   return (
     <div className={containerClass}>
@@ -218,7 +218,7 @@ function BannerPreview({ form, mode }: { form: FormState; mode: "desktop" | "mob
         )}
       </div>
       <p className="text-xs text-muted text-center mt-1.5">
-        {isDesktop ? "Desktop · 1800×600px recomendado" : "Mobile · 1280×720px recomendado"}
+        {isDesktop ? "Desktop · 2400×560px (use exatamente essa proporção)" : "Mobile · 1200×600px (use exatamente essa proporção)"}
       </p>
     </div>
   );
@@ -604,7 +604,7 @@ export const BannersClient = ({ initialBanners, categoryOptions, productOptions 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <UploadArea
               label="Imagem Desktop (obrigatória)"
-              hint="1800×600px recomendado"
+              hint="2400×560px — faixa larga e baixa, sem corte"
               imageUrl={form.image_url}
               uploading={uploadingD}
               onFile={makeFileHandler("desktop")}
@@ -612,7 +612,7 @@ export const BannersClient = ({ initialBanners, categoryOptions, productOptions 
             />
             <UploadArea
               label="Imagem Mobile (opcional)"
-              hint="1280×720px recomendado"
+              hint="1200×600px — sem corte no celular"
               imageUrl={form.image_mobile_url}
               uploading={uploadingM}
               onFile={makeFileHandler("mobile")}
