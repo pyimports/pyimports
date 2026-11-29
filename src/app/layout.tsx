@@ -19,12 +19,35 @@ export const viewport: Viewport = {
   themeColor: "#0a0d1f",
 };
 
+// Domínio fixo: a imagem da prévia precisa de endereço absoluto (o
+// NEXT_PUBLIC_APP_URL local é localhost). Trocar aqui se mudar o domínio.
+const SITE_URL = "https://zelmanimport.vercel.app";
+const SITE_DESCRIPTION =
+  "Importados premium com entrega discreta para todo o Brasil. Pague no Pix ou no cartão em até 12x. 👑";
+
+// Prévia do link (WhatsApp, Instagram, etc.): título, descrição e a imagem
+// grande src/app/opengraph-image.jpg (1200×630).
 export const metadata: Metadata = {
+  metadataBase: new URL(SITE_URL),
   title: {
-    default: "Zelman Imports",
+    default: "Zelman Imports | Importados Premium",
     template: "%s | Zelman Imports",
   },
-  description: "Loja premium com produtos de alta qualidade.",
+  description: SITE_DESCRIPTION,
+  applicationName: "Zelman Imports",
+  openGraph: {
+    type: "website",
+    locale: "pt_BR",
+    siteName: "Zelman Imports",
+    title: "Zelman Imports | Importados Premium",
+    description: SITE_DESCRIPTION,
+    url: "/",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Zelman Imports | Importados Premium",
+    description: SITE_DESCRIPTION,
+  },
   robots: { index: false, follow: false },
 };
 
