@@ -95,6 +95,25 @@ export function MinhaContaClient({ initialAccount, initialTab, accessKey, whatsa
   }, []);
   useEffect(() => { loadReviews(); }, [loadReviews]);
 
+  // Tudo se atualiza sozinho: pedidos a cada 5s (status, link do frete,
+  // etiqueta, comprovante aprovado/recusado), avaliações/PontosZ a cada 20s,
+  // e na hora em que o cliente volta pra aba. Sem precisar dar F5.
+  useEffect(() => {
+    const ordersTimer = setInterval(() => { if (document.visibilityState === "visible") loadOrders(true); }, 5_000);
+    const reviewsTimer = setInterval(() => { if (document.visibilityState === "visible") loadReviews(); }, 20_000);
+    const onVisible = () => {
+      if (document.visibilityState === "visible") { loadOrders(true); loadReviews(); }
+    };
+    document.addEventListener("visibilitychange", onVisible);
+    window.addEventListener("focus", onVisible);
+    return () => {
+      clearInterval(ordersTimer);
+      clearInterval(reviewsTimer);
+      document.removeEventListener("visibilitychange", onVisible);
+      window.removeEventListener("focus", onVisible);
+    };
+  }, [loadOrders, loadReviews]);
+
   const startReview = (orderId: string) => {
     const o = reviews?.reviewable.find((r) => r.id === orderId);
     if (!o) return;
@@ -102,14 +121,18 @@ export function MinhaContaClient({ initialAccount, initialTab, accessKey, whatsa
     setTimeout(() => setReviewing(o), 0);
   };
 
-  const loadOrders = useCallback(async () => {
+  // quiet = atualização em segundo plano (sem "carregando", sem piscar a tela).
+  const loadOrders = useCallback(async (quiet = false) => {
     if (!accessKey) return;
-    setLoadingOrders(true);
+    if (!quiet) setLoadingOrders(true);
     try {
       const res = await refreshOrdersByCpf(accessKey);
-      setOrders("error" in res ? [] : res.orders);
+      if ("error" in res) { if (!quiet) setOrders([]); return; }
+      setOrders(res.orders);
+    } catch {
+      // rede instável — tenta de novo no próximo ciclo
     } finally {
-      setLoadingOrders(false);
+      if (!quiet) setLoadingOrders(false);
     }
   }, [accessKey]);
 
@@ -250,7 +273,7 @@ export function MinhaContaClient({ initialAccount, initialTab, accessKey, whatsa
             <Orders
               orders={orders}
               loading={loadingOrders}
-              onReload={loadOrders}
+              onReload={() => loadOrders()}
               openOrder={openOrder}
               setOpenOrder={setOpenOrder}
               accessKey={accessKey}
