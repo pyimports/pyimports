@@ -13,6 +13,8 @@ export const READ_ONLY_ERROR =
 export interface AdminSession {
   id: string;
   role: string;
+  // Conta oculta: ações dela não gravam quem fez (ver migração 051).
+  hidden: boolean;
 }
 
 async function getSession(): Promise<AdminSession | null> {
@@ -25,11 +27,13 @@ async function getSession(): Promise<AdminSession | null> {
   const service = createServiceClient();
   const { data: profile } = await service
     .from("admin_profiles")
-    .select("id, role")
+    .select("*")
     .eq("id", user.id)
     .single();
 
-  return profile ? { id: profile.id, role: profile.role } : null;
+  return profile
+    ? { id: profile.id, role: profile.role, hidden: !!(profile as unknown as { is_hidden?: boolean }).is_hidden }
+    : null;
 }
 
 // Server Actions de LEITURA — qualquer papel autenticado passa (inclusive viewer).

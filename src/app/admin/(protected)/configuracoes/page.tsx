@@ -21,7 +21,7 @@ export default async function ConfiguracoesPage({
 
   const [settings, admins] = await Promise.all([
     getAdminStoreSettings(),
-    getAdminUsers(),
+    getAdminUsers(user?.id),
   ]);
 
   return (

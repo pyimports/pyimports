@@ -200,6 +200,12 @@ export async function removeAdminUser(id: string): Promise<{ error: string } | {
 
   const service = createServiceClient();
 
+  // Conta oculta não pode ser removida por outro admin.
+  const { data: target } = await service.from("admin_profiles").select("*").eq("id", id).maybeSingle();
+  if (!target || (target as unknown as { is_hidden?: boolean }).is_hidden) {
+    return { error: "Usuário não encontrado." };
+  }
+
   const { error: profileError } = await service.from("admin_profiles").delete().eq("id", id);
   if (profileError) {
     return { error: extractErrorMessage(profileError, "Erro ao remover perfil de admin.") };

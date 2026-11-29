@@ -86,7 +86,7 @@ export async function approvePaymentProof(orderId: string): Promise<{ error?: st
     .update({
       payment_proof_status: order.payment_proof_status === "none" ? "none" : "approved",
       payment_proof_reviewed_at: now,
-      payment_proof_reviewed_by: guard.id,
+      payment_proof_reviewed_by: guard.hidden ? null : guard.id,
       payment_proof_rejection_reason: null,
     })
     .eq("id", orderId);
@@ -117,7 +117,7 @@ export async function rejectPaymentProof(orderId: string, reason: string): Promi
     .update({
       payment_proof_status: "rejected",
       payment_proof_reviewed_at: new Date().toISOString(),
-      payment_proof_reviewed_by: guard.id,
+      payment_proof_reviewed_by: guard.hidden ? null : guard.id,
       payment_proof_rejection_reason: cleanReason,
     })
     .eq("id", orderId);

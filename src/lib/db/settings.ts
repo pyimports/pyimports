@@ -176,6 +176,7 @@ function toAdminProfile(row: DbAdminProfile): AdminProfile {
     avatar_url: row.avatar_url ?? undefined,
     created_at: row.created_at,
     last_login: row.last_login ?? undefined,
+    is_hidden: !!(row as unknown as { is_hidden?: boolean }).is_hidden,
   };
 }
 
@@ -198,7 +199,8 @@ export async function isMaintenanceModeActive(): Promise<boolean> {
   }
 }
 
-export async function getAdminUsers(): Promise<AdminProfile[]> {
+// Conta oculta (is_hidden) só aparece pra ela mesma (viewerId).
+export async function getAdminUsers(viewerId?: string): Promise<AdminProfile[]> {
   const service = createServiceClient();
   const { data, error } = await service
     .from("admin_profiles")
@@ -206,5 +208,7 @@ export async function getAdminUsers(): Promise<AdminProfile[]> {
     .order("created_at", { ascending: true });
 
   if (error) throw error;
-  return (data ?? []).map((row) => toAdminProfile(row as DbAdminProfile));
+  return (data ?? [])
+    .map((row) => toAdminProfile(row as DbAdminProfile))
+    .filter((a) => !a.is_hidden || a.id === viewerId);
 }

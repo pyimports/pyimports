@@ -752,6 +752,8 @@ export interface AdminProfile {
   avatar_url?: string;
   created_at: string;
   last_login?: string;
+  // Conta oculta: não aparece pros outros admins nem deixa rastro nas ações.
+  is_hidden?: boolean;
 }
 
 // =============================================

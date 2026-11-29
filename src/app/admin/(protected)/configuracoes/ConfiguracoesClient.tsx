@@ -373,7 +373,14 @@ export function ConfiguracoesClient({ initialSettings, initialAdmins, currentAdm
             {initialAdmins.map((admin) => (
               <div key={admin.id} className="flex items-center justify-between p-3 bg-dark-alt rounded-xl border border-dark-border">
                 <div>
-                  <p className="text-sm font-medium text-dark-text">{admin.name}</p>
+                  <p className="text-sm font-medium text-dark-text">
+                    {admin.name}
+                    {admin.is_hidden && (
+                      <span className="ml-2 text-[10px] font-semibold uppercase tracking-wide text-muted border border-dark-border rounded px-1.5 py-0.5">
+                        Oculto — só você vê
+                      </span>
+                    )}
+                  </p>
                   <p className="text-xs text-muted">{admin.email}</p>
                 </div>
                 <div className="flex items-center gap-2">
