@@ -68,9 +68,8 @@ export const PublicNavbar = ({ categories, announcements = [] }: Props) => {
     { label: "Promoções", href: routes.promocoes },
     ...categories.map((cat) => ({ label: cat.name, href: routes.categoria(cat.slug) })),
   ];
+  // Acompanhar pedido e atendimento ficam dentro de "Minha conta" (ícone de pessoa).
   const siteLinks = [
-    { label: "Acompanhar Pedido", href: routes.acompanharPedido },
-    { label: "Atendimento",       href: routes.atendimento },
     { label: "Avaliações",        href: routes.avaliacoes },
   ];
 
