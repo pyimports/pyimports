@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Mail, Package, Phone, ShoppingBag, UserRound } from "lucide-react";
-import { Container } from "@/components/common/SectionHeader";
 import { getMyAccount } from "@/lib/actions/customer-auth";
 import { SignOutButton } from "./SignOutButton";
 
@@ -14,9 +13,8 @@ export default async function MinhaContaPage() {
   if (!account) redirect("/entrar?next=/minha-conta");
 
   return (
-    <div className="py-14">
-      <Container size="sm">
-        <div className="max-w-xl mx-auto space-y-6">
+    <div className="w-full max-w-[440px]">
+        <div className="bg-dark-surface border border-dark-border rounded-2xl p-6 sm:p-8 space-y-6 shadow-2xl shadow-black/20">
           <div className="flex items-center gap-4">
             <div className="w-14 h-14 rounded-2xl bg-accent/15 flex items-center justify-center flex-shrink-0">
               <UserRound size={26} className="text-accent" />
@@ -27,7 +25,7 @@ export default async function MinhaContaPage() {
             </div>
           </div>
 
-          <div className="bg-dark-surface border border-dark-border rounded-2xl p-6 space-y-3 text-sm">
+          <div className="bg-dark-alt border border-dark-border rounded-xl p-5 space-y-3 text-sm">
             <p className="flex items-center gap-2 text-dark-text"><UserRound size={15} className="text-muted" /> {account.name}</p>
             <p className="flex items-center gap-2 text-dark-text"><Mail size={15} className="text-muted" /> {account.email}</p>
             <p className="flex items-center gap-2 text-dark-text"><Phone size={15} className="text-muted" /> {account.phone || "—"}</p>
@@ -44,7 +42,6 @@ export default async function MinhaContaPage() {
 
           <SignOutButton />
         </div>
-      </Container>
     </div>
   );
 }
