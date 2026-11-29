@@ -95,25 +95,6 @@ export function MinhaContaClient({ initialAccount, initialTab, accessKey, whatsa
   }, []);
   useEffect(() => { loadReviews(); }, [loadReviews]);
 
-  // Tudo se atualiza sozinho: pedidos a cada 5s (status, link do frete,
-  // etiqueta, comprovante aprovado/recusado), avaliações/PontosZ a cada 20s,
-  // e na hora em que o cliente volta pra aba. Sem precisar dar F5.
-  useEffect(() => {
-    const ordersTimer = setInterval(() => { if (document.visibilityState === "visible") loadOrders(true); }, 5_000);
-    const reviewsTimer = setInterval(() => { if (document.visibilityState === "visible") loadReviews(); }, 20_000);
-    const onVisible = () => {
-      if (document.visibilityState === "visible") { loadOrders(true); loadReviews(); }
-    };
-    document.addEventListener("visibilitychange", onVisible);
-    window.addEventListener("focus", onVisible);
-    return () => {
-      clearInterval(ordersTimer);
-      clearInterval(reviewsTimer);
-      document.removeEventListener("visibilitychange", onVisible);
-      window.removeEventListener("focus", onVisible);
-    };
-  }, [loadOrders, loadReviews]);
-
   const startReview = (orderId: string) => {
     const o = reviews?.reviewable.find((r) => r.id === orderId);
     if (!o) return;
@@ -137,6 +118,26 @@ export function MinhaContaClient({ initialAccount, initialTab, accessKey, whatsa
   }, [accessKey]);
 
   useEffect(() => { loadOrders(); }, [loadOrders]);
+
+  // Tudo se atualiza sozinho: pedidos a cada 5s (status, link do frete,
+  // etiqueta, comprovante aprovado/recusado), avaliações/PontosZ a cada 20s,
+  // e na hora em que o cliente volta pra aba. Sem precisar dar F5.
+  useEffect(() => {
+    const ordersTimer = setInterval(() => { if (document.visibilityState === "visible") loadOrders(true); }, 5_000);
+    const reviewsTimer = setInterval(() => { if (document.visibilityState === "visible") loadReviews(); }, 20_000);
+    const onVisible = () => {
+      if (document.visibilityState === "visible") { loadOrders(true); loadReviews(); }
+    };
+    document.addEventListener("visibilitychange", onVisible);
+    window.addEventListener("focus", onVisible);
+    return () => {
+      clearInterval(ordersTimer);
+      clearInterval(reviewsTimer);
+      document.removeEventListener("visibilitychange", onVisible);
+      window.removeEventListener("focus", onVisible);
+    };
+  }, [loadOrders, loadReviews]);
+
   // Link pra /minha-conta?aba=... dentro do próprio painel troca a aba.
   useEffect(() => { setTab(initialTab); setOpenOrder(null); }, [initialTab]);
 
