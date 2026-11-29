@@ -65,7 +65,7 @@ export function AdminMobileNav({ adminName, adminEmail, adminRole, pendingProofs
   return (
     <>
       {/* ── Topo ── */}
-      <header className="lg:hidden sticky top-0 z-40 flex-shrink-0 bg-dark-bg/85 backdrop-blur-xl border-b border-dark-border pt-[env(safe-area-inset-top)]">
+      <header className="lg:hidden sticky top-0 z-40 flex-shrink-0 bg-dark-bg border-b border-dark-border pt-[env(safe-area-inset-top)]">
         <div className="flex items-center gap-3 h-14 px-4">
           <Link href={routes.admin.dashboard} aria-label="Dashboard" className="flex-shrink-0">
             <Image src="/z-icon.png" alt="Zelman" width={36} height={36} unoptimized className="w-9 h-9 rounded-full" />
@@ -80,7 +80,7 @@ export function AdminMobileNav({ adminName, adminEmail, adminRole, pendingProofs
       </header>
 
       {/* ── Barra de baixo ── */}
-      <nav className="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-dark-surface/90 backdrop-blur-xl border-t border-dark-border pb-[env(safe-area-inset-bottom)]">
+      <nav className="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-dark-surface border-t border-dark-border pb-[env(safe-area-inset-bottom)] shadow-[0_-8px_24px_-12px_rgba(0,0,0,0.6)]">
         <div className="grid grid-cols-5 h-16">
           {TABS.map((t) => {
             const active = isActive(t.href);
@@ -112,9 +112,9 @@ export function AdminMobileNav({ adminName, adminEmail, adminRole, pendingProofs
 
       {/* ── Menu em tela cheia ── */}
       {menuOpen && (
-        <div className="lg:hidden fixed inset-0 z-50 bg-dark-bg/95 backdrop-blur-xl overflow-y-auto animate-fade-in">
+        <div className="lg:hidden fixed inset-0 z-50 bg-dark-bg overflow-y-auto animate-fade-in">
           <div className="pt-[env(safe-area-inset-top)] pb-[calc(env(safe-area-inset-bottom)+24px)]">
-            <div className="sticky top-0 z-10 flex items-center justify-between h-14 px-4 bg-dark-bg/90 backdrop-blur border-b border-dark-border">
+            <div className="sticky top-0 z-10 flex items-center justify-between h-14 px-4 bg-dark-bg border-b border-dark-border">
               <div className="flex items-center gap-2.5">
                 <Image src="/z-icon.png" alt="" width={32} height={32} unoptimized className="w-8 h-8 rounded-full" />
                 <span className="text-base font-bold text-dark-text">Menu</span>

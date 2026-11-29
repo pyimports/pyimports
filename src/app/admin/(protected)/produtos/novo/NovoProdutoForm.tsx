@@ -316,7 +316,7 @@ export function NovoProdutoForm({ categoryOptions, duplicateFrom, duplicateFromI
       <button
         onClick={() => handleSave(true)}
         disabled={isPending || copyingImages}
-        className="fixed bottom-6 right-6 z-50 flex items-center gap-2 px-5 py-3.5 rounded-full bg-accent text-dark-bg font-semibold text-sm shadow-2xl shadow-accent/30 hover:bg-accent-light hover:scale-105 active:scale-95 transition-all duration-200 disabled:opacity-60 disabled:pointer-events-none"
+        className="fixed bottom-[calc(env(safe-area-inset-bottom)+80px)] lg:bottom-6 right-4 lg:right-6 z-50 flex items-center gap-2 px-5 py-3.5 rounded-full bg-accent text-dark-bg font-semibold text-sm shadow-2xl shadow-accent/30 hover:bg-accent-light hover:scale-105 active:scale-95 transition-all duration-200 disabled:opacity-60 disabled:pointer-events-none"
       >
         {isPending ? (
           <Loader2 size={16} className="animate-spin" />
