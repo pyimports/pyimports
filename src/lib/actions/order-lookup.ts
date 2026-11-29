@@ -64,6 +64,9 @@ export interface PublicOrderDetail {
   shipping_state: string;
   shipping_service: string | null;
   tracking_code: string | null;
+  // Comprovante (Pix/cartão): none | submitted (em análise) | approved | rejected.
+  payment_proof_status: "none" | "submitted" | "approved" | "rejected";
+  payment_proof_rejection_reason: string | null;
   tracking_url: string | null;
   shipping_payment_link: string | null;
   shipping_customer_name: string | null;
@@ -86,13 +89,15 @@ const ORDER_PUBLIC_FIELDS = `
   shipping_payment_link, shipping_customer_name, shipping_order_id, shipping_label_storage_path,
   label_issued_at, shipping_edit_requested_at, shipping_edit_authorized_at,
   subtotal, coupon_discount, shipping_value, total,
-  created_at,
+  created_at, payment_proof_status, payment_proof_rejection_reason,
   order_items ( id, product_name, product_image, quantity, unit_price_pix, subtotal, variant_color_name, variant_color_hex, variant_size ),
   order_status_history ( id, order_id, previous_status, new_status, changed_by, notes, created_at )
 ` as const;
 
 interface OrderPublicRow {
   id: string;
+  payment_proof_status?: string | null;
+  payment_proof_rejection_reason?: string | null;
   order_number: string;
   customer_id: string | null;
   customer_name: string;
@@ -147,6 +152,8 @@ function toPublicOrderDetail(row: OrderPublicRow, shippingLinkEta: string | null
   return {
     id: row.id,
     order_number: row.order_number,
+    payment_proof_status: (row.payment_proof_status ?? "none") as PublicOrderDetail["payment_proof_status"],
+    payment_proof_rejection_reason: row.payment_proof_rejection_reason ?? null,
     status: row.status as OrderStatus,
     payment_status: row.payment_status as PaymentStatus,
     payment_method: row.payment_method as PaymentMethod,

@@ -36,9 +36,38 @@ const NAV: { id: AccountTab; label: string; hint: string; icon: React.ElementTyp
   { id: "ajuda", label: "Ajuda", hint: "Fale com a equipe", icon: LifeBuoy },
 ];
 
-type OrderFilter = "todos" | "pagamento" | "andamento" | "concluidos" | "cancelados";
+type OrderFilter = "todos" | "pagamento" | "analise" | "andamento" | "concluidos" | "cancelados";
 
 const isOngoing = (o: PublicOrderDetail) => !["pending_payment", "completed", "cancelled"].includes(o.status);
+
+// Pedido ainda sem pagamento confirmado: em que pé está o comprovante.
+type PayStage = "awaiting" | "review" | "rejected";
+const payStage = (o: PublicOrderDetail): PayStage =>
+  o.payment_proof_status === "submitted" ? "review" : o.payment_proof_status === "rejected" ? "rejected" : "awaiting";
+const needsPayment = (o: PublicOrderDetail) => o.status === "pending_payment" && payStage(o) !== "review";
+const inReview = (o: PublicOrderDetail) => o.status === "pending_payment" && payStage(o) === "review";
+
+function OrderStatusPill({ order }: { order: PublicOrderDetail }) {
+  if (order.status !== "pending_payment") return <StatusBadge status={order.status} size="sm" />;
+  const stage = payStage(order);
+  const map = {
+    awaiting: { label: "Aguardando pagamento", cls: "bg-warning/10 text-warning border-warning/30" },
+    review: { label: "Comprovante em análise", cls: "bg-accent/10 text-accent border-accent/30" },
+    rejected: { label: "Comprovante recusado", cls: "bg-danger/10 text-danger border-danger/30" },
+  }[stage];
+  return (
+    <span className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full border text-[11px] font-semibold ${map.cls}`}>
+      <span className="w-1.5 h-1.5 rounded-full bg-current" /> {map.label}
+    </span>
+  );
+}
+
+function payActionLabel(o: PublicOrderDetail): string {
+  const stage = payStage(o);
+  if (stage === "review") return "Ver status";
+  if (stage === "rejected") return "Enviar novo comprovante";
+  return o.payment_method === "card" ? "Ver pagamento" : "Pagar / enviar comprovante";
+}
 
 interface Props {
   initialAccount: MyAccount;
@@ -300,7 +329,7 @@ function Overview({
 }) {
   const toReview = reviews?.reviewable ?? [];
   const list = orders ?? [];
-  const pending = list.filter((o) => o.status === "pending_payment");
+  const pending = list.filter(needsPayment);
   const ongoing = list.filter(isOngoing);
   const spent = list.filter((o) => o.payment_status === "confirmed").reduce((s, o) => s + Number(o.total), 0);
   const latest = list[0];
@@ -400,7 +429,7 @@ function Overview({
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-2 flex-wrap">
                     <span className="font-mono text-sm font-bold text-dark-text">#{latest.order_number}</span>
-                    <StatusBadge status={latest.status} size="sm" />
+                    <OrderStatusPill order={latest} />
                   </div>
                   <p className="text-xs text-muted mt-1 truncate">
                     {latest.items.map((i) => `${i.quantity}x ${i.product_name}`).join(" · ")}
@@ -410,7 +439,7 @@ function Overview({
                 <div className="text-right flex-shrink-0">
                   <p className="text-base font-extrabold text-dark-text tabular-nums">{formatCurrency(Number(latest.total))}</p>
                   <span className="inline-flex items-center gap-1 text-xs font-semibold text-accent mt-1 group-hover:gap-1.5 transition-all">
-                    {latest.status === "pending_payment" ? "Pagar" : "Acompanhar"} <ChevronRight size={13} />
+                    {latest.status === "pending_payment" ? (inReview(latest) ? "Ver status" : "Pagar") : "Acompanhar"} <ChevronRight size={13} />
                   </span>
                 </div>
               </div>
@@ -485,14 +514,16 @@ function Orders({
   const list = useMemo(() => orders ?? [], [orders]);
   const counts = {
     todos: list.length,
-    pagamento: list.filter((o) => o.status === "pending_payment").length,
+    pagamento: list.filter(needsPayment).length,
+    analise: list.filter(inReview).length,
     andamento: list.filter(isOngoing).length,
     concluidos: list.filter((o) => o.status === "completed").length,
     cancelados: list.filter((o) => o.status === "cancelled").length,
   };
   const shown = list.filter((o) =>
     filter === "todos" ? true
-      : filter === "pagamento" ? o.status === "pending_payment"
+      : filter === "pagamento" ? needsPayment(o)
+      : filter === "analise" ? inReview(o)
       : filter === "andamento" ? isOngoing(o)
       : filter === "concluidos" ? o.status === "completed"
       : o.status === "cancelled"
@@ -515,7 +546,7 @@ function Orders({
       <div className="flex items-center justify-between gap-3 flex-wrap">
         <div className="flex gap-2 overflow-x-auto scrollbar-hide -mx-1 px-1">
           {([
-            ["todos", "Todos"], ["pagamento", "Aguardando pagamento"], ["andamento", "Em andamento"],
+            ["todos", "Todos"], ["pagamento", "Aguardando pagamento"], ["analise", "Em análise"], ["andamento", "Em andamento"],
             ["concluidos", "Concluídos"], ["cancelados", "Cancelados"],
           ] as [OrderFilter, string][]).map(([v, label]) => (
             <button
@@ -546,13 +577,13 @@ function Orders({
         <div className="space-y-3">
           {shown.map((o) =>
             o.status === "pending_payment" ? (
-              <Card key={o.id} className="p-5 border-warning/30">
+              <Card key={o.id} className={`p-5 ${inReview(o) ? "border-accent/30" : payStage(o) === "rejected" ? "border-danger/30" : "border-warning/30"}`}>
                 <div className="flex flex-col sm:flex-row sm:items-center gap-4">
                   <Thumbs order={o} />
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-2 flex-wrap">
                       <span className="font-mono text-sm font-bold text-dark-text">#{o.order_number}</span>
-                      <StatusBadge status={o.status} size="sm" />
+                      <OrderStatusPill order={o} />
                     </div>
                     <p className="text-xs text-muted mt-1 truncate">{o.items.map((i) => `${i.quantity}x ${i.product_name}`).join(" · ")}</p>
                     <p className="text-xs text-muted mt-0.5">{formatDateTime(o.created_at).replace(",", " às")} · {o.payment_method === "card" ? "Cartão (WhatsApp)" : "Pix"}</p>
@@ -560,7 +591,7 @@ function Orders({
                   <div className="flex sm:flex-col items-center sm:items-end justify-between gap-2">
                     <p className="text-base font-extrabold text-dark-text tabular-nums">{formatCurrency(Number(o.total))}</p>
                     <Link href={`/pagamento/${o.id}?method=${o.payment_method}`} className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold text-[#1a1200] bg-gradient-to-b from-[#ffd84d] to-[#f2b705] hover:brightness-105 transition">
-                      {o.payment_method === "card" ? "Ver pagamento" : "Pagar / enviar comprovante"} <ArrowRight size={13} />
+                      {payActionLabel(o)} <ArrowRight size={13} />
                     </Link>
                   </div>
                 </div>
