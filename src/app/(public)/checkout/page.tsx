@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { AlertCircle, QrCode, CreditCard, Check, MessageCircle, Loader2, FileCheck2, Lock } from "lucide-react";
+import { AlertCircle, QrCode, CreditCard, Check, MessageCircle, Loader2, Lock } from "lucide-react";
 import Link from "next/link";
 import { LoginForm } from "@/components/public/account/LoginForm";
 import { getMyAccount, signOutCustomer, updateMyPhone, type MyAccount } from "@/lib/actions/customer-auth";
@@ -243,17 +243,6 @@ export default function CheckoutPage() {
                 {methodCard("pix", <QrCode size={20} />, "Pix", "QR Code ou copia e cola + envio do comprovante")}
                 {methodCard("card", <CreditCard size={20} />, "Cartão de crédito", "Em até 12x, finalizado com a vendedora no WhatsApp")}
               </div>
-
-              {method === "pix" && (
-                <div className="flex items-start gap-3 p-4 rounded-xl bg-dark-alt border border-dark-border">
-                  <FileCheck2 size={18} className="text-accent flex-shrink-0 mt-0.5" />
-                  <p className="text-xs text-muted leading-relaxed">
-                    Na próxima tela aparece o <span className="text-dark-text font-semibold">QR Code Pix</span> com o valor
-                    exato. Depois de pagar, você envia o <span className="text-dark-text font-semibold">comprovante</span> (print
-                    ou PDF) ali mesmo e nossa equipe aprova o pedido.
-                  </p>
-                </div>
-              )}
 
               {method === "card" && (
                 <div className="space-y-5 pt-1">
