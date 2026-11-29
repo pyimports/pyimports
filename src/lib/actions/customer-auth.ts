@@ -189,3 +189,47 @@ export async function resetCustomerPassword(customerId: string): Promise<{ error
   if (error) return { error: "Não foi possível gerar a nova senha." };
   return { password };
 }
+
+// ---------------------------------------------------------------------------
+// Painel "Minha conta": editar dados e trocar senha.
+// ---------------------------------------------------------------------------
+
+export async function updateMyProfile(input: { name: string; phone: string }): Promise<{ error?: string; account?: MyAccount }> {
+  const name = capitalizeWords(input.name.trim().replace(/\s+/g, " "));
+  const phone = input.phone.trim();
+  if (!hasFullName(name)) return { error: "Coloque nome e sobrenome." };
+  if (phoneDigits(phone).length < 10) return { error: "Informe o telefone com DDD." };
+
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user?.email) return { error: "Entre na sua conta." };
+
+  const service = createUntypedServiceClient();
+  const { error } = await service
+    .from("customers")
+    .upsert({ name, email: user.email.toLowerCase(), phone, auth_user_id: user.id }, { onConflict: "email" });
+  if (error) return { error: "Não foi possível salvar. Tente novamente." };
+  await service.auth.admin.updateUserById(user.id, { user_metadata: { ...(user.user_metadata ?? {}), name, phone } });
+
+  revalidatePath("/minha-conta");
+  const account = await getMyAccount();
+  return { account: account ?? undefined };
+}
+
+export async function changeMyPassword(input: { current: string; next: string; confirm: string }): Promise<{ error?: string }> {
+  if (input.next.length < MIN_PASSWORD) return { error: `A nova senha precisa ter pelo menos ${MIN_PASSWORD} caracteres.` };
+  if (input.next !== input.confirm) return { error: "As senhas novas não são iguais." };
+  if (input.next === input.current) return { error: "A nova senha precisa ser diferente da atual." };
+
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user?.email) return { error: "Entre na sua conta." };
+
+  // Confere a senha atual antes de trocar.
+  const { error: checkError } = await supabase.auth.signInWithPassword({ email: user.email, password: input.current });
+  if (checkError) return { error: "Senha atual incorreta." };
+
+  const { error } = await supabase.auth.updateUser({ password: input.next });
+  if (error) return { error: "Não foi possível trocar a senha. Tente novamente." };
+  return {};
+}
