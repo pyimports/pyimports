@@ -2,7 +2,7 @@
 
 import React, { useState } from "react";
 import { useRouter } from "next/navigation";
-import { AlertCircle, QrCode } from "lucide-react";
+import { AlertCircle, QrCode, CreditCard, Check, MessageCircle, Loader2, FileCheck2 } from "lucide-react";
 import { CheckoutSteps } from "@/components/public/CheckoutSteps";
 import { Container } from "@/components/common/SectionHeader";
 import { Button } from "@/components/common/Button";
@@ -10,8 +10,12 @@ import { Input } from "@/components/common/Input";
 import { formatCurrency } from "@/lib/formatters";
 import { maskPhone, maskCpf } from "@/lib/utils";
 import { isValidCpf } from "@/lib/cpf";
+import { buildCardOrderMessage, generateStoreWhatsAppLink } from "@/lib/whatsapp";
 import { useCartStore } from "@/store/cart-store";
 import { createOrder } from "@/lib/actions/checkout";
+
+type Method = "pix" | "card";
+const INSTALLMENT_OPTIONS = Array.from({ length: 12 }, (_, i) => i + 1);
 
 export default function CheckoutPage() {
   const router = useRouter();
@@ -31,11 +35,10 @@ export default function CheckoutPage() {
   const [email,        setEmail]        = useState("");
   const [phone,        setPhone]        = useState("");
   const [cpf,          setCpf]          = useState("");
-  // Único método aceito hoje é Pix (SupraPay não processa cartão) — sem
-  // seletor na tela, mas o campo se mantém pra não mudar o contrato do
-  // createOrder/PaymentMethod usado no resto do app (histórico de pedidos
-  // em cartão continua existindo).
-  const paymentMethod = "pix" as const;
+  // Pix: QR Code da loja + envio do comprovante na página de pagamento.
+  // Cartão: o pedido vai pronto pro WhatsApp da vendedora, que manda o link.
+  const [method,       setMethod]       = useState<Method>("pix");
+  const [installments, setInstallments] = useState(1);
 
   const [submitting,   setSubmitting]   = useState(false);
   const [submitError,  setSubmitError]  = useState("");
@@ -45,20 +48,28 @@ export default function CheckoutPage() {
   const insurance = getInsuranceValue();
   const total     = getTotalPix();
 
+  const messageItems = items.map((i) => ({
+    name: i.product_name,
+    quantity: i.quantity,
+    detail: i.variant_color_name && i.variant_size ? `Cor: ${i.variant_color_name} · Tam: ${i.variant_size}` : undefined,
+  }));
+
   const handleSubmit = async () => {
     setSubmitError("");
 
     // O botão fica sempre clicável — quem avisa o que está errado é essa
-    // validação aqui (setSubmitError), não um `disabled` calado no botão.
-    // Um `disabled={!isFormValid}` já existiu aqui e escondia essas mesmas
-    // mensagens: com CPF inválido o clique nem chegava a acontecer, então o
-    // cliente via só um botão travado sem explicação nenhuma.
+    // validação aqui, não um `disabled` calado no botão.
     if (!name.trim())         { setSubmitError("Nome é obrigatório.");        return; }
     if (!cpf.trim())          { setSubmitError("CPF é obrigatório.");         return; }
     if (!isValidCpf(cpf))     { setSubmitError("CPF inválido.");              return; }
     if (!email.trim())        { setSubmitError("E-mail é obrigatório.");      return; }
     if (!phone.trim())        { setSubmitError("Telefone é obrigatório.");    return; }
     if (items.length === 0)   { setSubmitError("Seu carrinho está vazio.");   return; }
+
+    // Cartão: abre a aba do WhatsApp JÁ no clique (antes do await) — senão o
+    // navegador do celular bloqueia como pop-up. O endereço entra depois que
+    // o pedido é criado.
+    const waWindow = method === "card" ? window.open("", "_blank") : null;
 
     setSubmitting(true);
 
@@ -72,23 +83,67 @@ export default function CheckoutPage() {
         variant_size_id: i.variant_size_id,
         quantity: i.quantity,
       })),
-      coupon_code:        coupon_code ?? undefined,
+      coupon_code:       coupon_code ?? undefined,
       insurance_enabled,
-      payment_method:     paymentMethod,
+      payment_method:    method,
+      card_installments: method === "card" ? installments : undefined,
     });
 
-    setSubmitting(false);
-
     if ("error" in result) {
+      waWindow?.close();
+      setSubmitting(false);
       setSubmitError(result.error);
       return;
     }
 
-    // Pedido criado com sucesso — limpa o carrinho, senão os mesmos itens
-    // continuam aparecendo pro cliente depois (bug real relatado: item
-    // "fantasma" ficava no carrinho mesmo após finalizar o pedido).
+    if (method === "card") {
+      const message = buildCardOrderMessage({
+        orderNumber: result.orderNumber,
+        customerName: name,
+        items: messageItems,
+        installments,
+        total: result.total,
+      });
+      const link = generateStoreWhatsAppLink(result.whatsappNumber ?? "", message);
+      if (waWindow) waWindow.location.href = link;
+      else window.location.href = link;
+    }
+
+    // Pedido criado — limpa o carrinho (senão os itens "fantasma" continuam lá).
     clearCart();
-    router.push(`/pagamento/${result.orderId}?method=${paymentMethod}`);
+    router.push(`/pagamento/${result.orderId}?method=${method}`);
+  };
+
+  const methodCard = (value: Method, icon: React.ReactNode, title: string, subtitle: string) => {
+    const active = method === value;
+    return (
+      <button
+        type="button"
+        onClick={() => setMethod(value)}
+        aria-pressed={active}
+        className={[
+          "relative flex items-center gap-3 p-4 rounded-xl border text-left transition-all w-full",
+          active
+            ? "border-accent bg-accent/10 shadow-[0_0_0_1px_var(--color-accent)]"
+            : "border-dark-border hover:border-accent/40 hover:bg-dark-hover",
+        ].join(" ")}
+      >
+        <div className={`w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0 ${active ? "bg-accent text-dark-bg" : "bg-dark-alt text-muted"}`}>
+          {icon}
+        </div>
+        <div className="min-w-0">
+          <p className="text-sm font-semibold text-dark-text">{title}</p>
+          <p className="text-xs text-muted leading-snug">{subtitle}</p>
+        </div>
+        <span
+          className={`ml-auto w-5 h-5 rounded-full border flex items-center justify-center flex-shrink-0 ${
+            active ? "bg-accent border-accent text-dark-bg" : "border-dark-border-light"
+          }`}
+        >
+          {active && <Check size={12} strokeWidth={3} />}
+        </span>
+      </button>
+    );
   };
 
   return (
@@ -114,15 +169,93 @@ export default function CheckoutPage() {
             </div>
 
             {/* Payment method */}
-            <div className="bg-dark-surface rounded-2xl border border-dark-border p-6 space-y-3">
+            <div className="bg-dark-surface rounded-2xl border border-dark-border p-6 space-y-4">
               <h2 className="text-base font-bold text-dark-text">Forma de pagamento</h2>
-              <div className="flex items-center gap-3 p-4 rounded-xl border border-accent bg-accent/10">
-                <QrCode size={20} className="text-accent" />
-                <div>
-                  <p className="text-sm font-semibold text-dark-text">Pix</p>
-                  <p className="text-xs text-muted">Aprovação automática</p>
-                </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                {methodCard("pix", <QrCode size={20} />, "Pix", "QR Code ou copia e cola + envio do comprovante")}
+                {methodCard("card", <CreditCard size={20} />, "Cartão de crédito", "Em até 12x, finalizado com a vendedora no WhatsApp")}
               </div>
+
+              {method === "pix" && (
+                <div className="flex items-start gap-3 p-4 rounded-xl bg-dark-alt border border-dark-border">
+                  <FileCheck2 size={18} className="text-accent flex-shrink-0 mt-0.5" />
+                  <p className="text-xs text-muted leading-relaxed">
+                    Na próxima tela aparece o <span className="text-dark-text font-semibold">QR Code Pix</span> com o valor
+                    exato. Depois de pagar, você envia o <span className="text-dark-text font-semibold">comprovante</span> (print
+                    ou PDF) ali mesmo e nossa equipe aprova o pedido.
+                  </p>
+                </div>
+              )}
+
+              {method === "card" && (
+                <div className="space-y-5 pt-1">
+                  {/* Parcelas */}
+                  <div>
+                    <div className="flex items-baseline justify-between mb-2.5">
+                      <p className="text-sm font-semibold text-dark-text">Em quantas vezes?</p>
+                      <p className="text-xs text-muted">Escolha as parcelas</p>
+                    </div>
+                    <div className="grid grid-cols-4 sm:grid-cols-6 gap-2">
+                      {INSTALLMENT_OPTIONS.map((n) => {
+                        const active = installments === n;
+                        return (
+                          <button
+                            key={n}
+                            type="button"
+                            onClick={() => setInstallments(n)}
+                            aria-pressed={active}
+                            className={[
+                              "h-12 rounded-xl border text-sm font-bold tabular-nums transition-all",
+                              active
+                                ? "bg-accent border-accent text-dark-bg shadow-[0_6px_18px_-6px_var(--color-accent)]"
+                                : "bg-dark-alt border-dark-border text-dark-text hover:border-accent/50",
+                            ].join(" ")}
+                          >
+                            {n}x
+                          </button>
+                        );
+                      })}
+                    </div>
+                    <p className="text-[11px] text-muted mt-2">
+                      O valor final das parcelas (com as taxas do cartão) é confirmado pela vendedora.
+                    </p>
+                  </div>
+
+                  {/* Como funciona */}
+                  <div className="grid grid-cols-3 gap-2">
+                    {[
+                      { n: 1, t: "Você finaliza o pedido aqui" },
+                      { n: 2, t: "O WhatsApp abre com tudo preenchido" },
+                      { n: 3, t: "A vendedora envia o link do cartão" },
+                    ].map((s) => (
+                      <div key={s.n} className="flex flex-col items-center text-center gap-1.5 p-3 rounded-xl bg-dark-alt border border-dark-border">
+                        <span className="w-6 h-6 rounded-full bg-accent/15 text-accent text-xs font-bold flex items-center justify-center">{s.n}</span>
+                        <span className="text-[11px] text-muted leading-tight">{s.t}</span>
+                      </div>
+                    ))}
+                  </div>
+
+                  {/* Prévia da mensagem — balão no estilo WhatsApp */}
+                  <div>
+                    <p className="text-sm font-semibold text-dark-text mb-2.5">Mensagem que vai pra vendedora</p>
+                    <div className="rounded-2xl p-4 bg-[#0b141a] border border-dark-border">
+                      <div className="ml-auto max-w-[92%] sm:max-w-[80%] rounded-2xl rounded-tr-sm bg-[#005c4b] px-3.5 py-2.5 shadow-md">
+                        <p className="whitespace-pre-wrap break-words text-[13px] leading-relaxed text-[#e9edef]">
+                          {buildCardOrderMessage({
+                            orderNumber: "ZI·····",
+                            customerName: name,
+                            items: messageItems,
+                            installments,
+                            total,
+                          }).replace(/\*/g, "")}
+                        </p>
+                        <p className="text-right text-[10px] text-[#e9edef]/60 mt-1">✓✓</p>
+                      </div>
+                    </div>
+                    <p className="text-[11px] text-muted mt-2">O número do pedido entra automaticamente ao finalizar.</p>
+                  </div>
+                </div>
+              )}
             </div>
 
           </div>
@@ -131,6 +264,16 @@ export default function CheckoutPage() {
           <div className="space-y-4">
             <h2 className="text-base font-bold text-dark-text">Resumo do pedido</h2>
             <div className="bg-dark-surface rounded-2xl border border-dark-border p-5 space-y-3 sticky top-24">
+              <div className="space-y-2 pb-3 border-b border-dark-border">
+                {items.map((i) => (
+                  <div key={`${i.product_id}-${i.variant_size_id ?? ""}`} className="flex justify-between gap-3 text-sm">
+                    <span className="text-muted min-w-0 truncate">
+                      <span className="text-dark-text font-semibold">{i.quantity}x</span> {i.product_name}
+                    </span>
+                    <span className="text-dark-text tabular-nums flex-shrink-0">{formatCurrency(i.price_pix * i.quantity)}</span>
+                  </div>
+                ))}
+              </div>
               <div className="flex justify-between text-sm">
                 <span className="text-muted">Subtotal</span>
                 <span className="text-dark-text">{formatCurrency(subtotal)}</span>
@@ -154,9 +297,14 @@ export default function CheckoutPage() {
               <p className="text-[11px] text-muted/70 -mt-2">Pagamento separado, pós finalização do pedido</p>
               <div className="border-t border-dark-border pt-3">
                 <div className="flex justify-between">
-                  <span className="text-sm font-semibold text-dark-text">Total a pagar</span>
+                  <span className="text-sm font-semibold text-dark-text">
+                    {method === "card" ? `Total (${installments}x no cartão)` : "Total a pagar"}
+                  </span>
                   <span className="text-lg font-bold text-accent">{formatCurrency(total)}</span>
                 </div>
+                {method === "card" && (
+                  <p className="text-[11px] text-muted mt-1 text-right">+ taxas do cartão, confirmadas pela vendedora</p>
+                )}
               </div>
 
               {/* Erro de submit */}
@@ -167,18 +315,32 @@ export default function CheckoutPage() {
                 </div>
               )}
 
-              <Button
-                variant="accent"
-                fullWidth
-                size="lg"
-                isLoading={submitting}
-                disabled={submitting}
-                onClick={handleSubmit}
-              >
-                Finalizar pedido
-              </Button>
+              {method === "card" ? (
+                <button
+                  type="button"
+                  onClick={handleSubmit}
+                  disabled={submitting}
+                  className="w-full h-12 rounded-xl bg-whatsapp hover:bg-whatsapp-dark text-dark-bg font-bold text-sm flex items-center justify-center gap-2 transition-all shadow-[0_6px_24px_-6px_rgba(37,211,102,0.6)] disabled:opacity-70"
+                >
+                  {submitting ? <Loader2 size={18} className="animate-spin" /> : <MessageCircle size={18} />}
+                  {submitting ? "Abrindo o WhatsApp..." : "Finalizar pedido no WhatsApp"}
+                </button>
+              ) : (
+                <Button
+                  variant="accent"
+                  fullWidth
+                  size="lg"
+                  isLoading={submitting}
+                  disabled={submitting}
+                  onClick={handleSubmit}
+                >
+                  Finalizar pedido
+                </Button>
+              )}
               <p className="text-xs text-center text-muted">
-                Você receberá as instruções de pagamento após confirmar
+                {method === "card"
+                  ? "Você será levado ao WhatsApp da vendedora com o pedido pronto"
+                  : "Na próxima tela: QR Code Pix e envio do comprovante"}
               </p>
             </div>
           </div>

@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { getOrderByIdAdmin } from "@/lib/db/orders";
 import { getOrderById } from "@/data/mock-orders";
 import { PedidoClient } from "./PedidoClient";
+import { getPaymentProofAdmin, type AdminPaymentProof } from "@/lib/actions/payment-proof";
 import type { AdminOrder } from "@/lib/db/orders";
 
 interface Props { params: Promise<{ id: string }> }
@@ -38,5 +39,12 @@ export default async function PedidoDetailPage({ params }: Props) {
 
   if (!order) notFound();
 
-  return <PedidoClient order={order} />;
+  let proof: AdminPaymentProof = { status: "none", submittedAt: null, reviewedAt: null, rejectionReason: null, files: [] };
+  try {
+    proof = await getPaymentProofAdmin(id);
+  } catch {
+    // sem comprovante legível — o card mostra "Não enviado"
+  }
+
+  return <PedidoClient order={order} proof={proof} />;
 }

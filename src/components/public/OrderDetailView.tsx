@@ -14,6 +14,8 @@ import { capitalizeWords } from "@/lib/name";
 import { confirmShippingPayment, confirmLabelReceived, requestShippingEditAuthorization } from "@/lib/actions/shipping-confirmation";
 import type { OrderStatus } from "@/types";
 import type { PublicOrderDetail } from "@/lib/actions/order-lookup";
+import Link from "next/link";
+import { routes } from "@/lib/routes";
 
 const PAYMENT_STATUS_LABEL: Record<string, string> = {
   confirmed: "Confirmado",
@@ -284,6 +286,20 @@ export function OrderDetailView({ order, cpf, whatsappNumber }: Props) {
 
   return (
     <div className="space-y-5 animate-fade-in">
+      {/* Pix direto ainda não pago/aprovado — atalho pro QR Code e o envio
+          do comprovante (página de pagamento mostra se já está em análise). */}
+      {order.status === "pending_payment" && order.payment_method === "pix" && (
+        <Link
+          href={routes.pagamento(order.id)}
+          className="flex items-center justify-between gap-3 p-4 rounded-2xl border border-accent/40 bg-accent/10 hover:bg-accent/15 transition-colors"
+        >
+          <div>
+            <p className="text-sm font-bold text-dark-text">Pagamento pendente</p>
+            <p className="text-xs text-muted">Pague o Pix e envie o comprovante pra liberar seu pedido.</p>
+          </div>
+          <span className="text-xs font-bold text-accent whitespace-nowrap">Pagar / enviar comprovante →</span>
+        </Link>
+      )}
       {/* Resumo do pedido — cabeçalho, produtos, pagamento e dados da compra
           juntos num único card "premium", pra dar uma visão completa do
           pedido de uma vez só, sem precisar rolar por vários blocos soltos. */}

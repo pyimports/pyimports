@@ -5,8 +5,10 @@ import type { OrderStatus } from "@/types";
 // server (transitionOrderStatus, pra validar a transição antes de gravar).
 export const VALID_TRANSITIONS: Record<OrderStatus, OrderStatus[]> = {
   pending_payment:        ["payment_confirmed", "cancelled"],
-  payment_confirmed:      ["shipping_link_pending", "cancelled"],
-  shipping_link_pending:  ["shipping_paid", "cancelled"],
+  // label_issued direto: com o Pix direto, depois de aprovar o comprovante
+  // o admin já pode anexar a etiqueta no pedido (sem passar pelo link de frete).
+  payment_confirmed:      ["shipping_link_pending", "label_issued", "cancelled"],
+  shipping_link_pending:  ["shipping_paid", "label_issued", "cancelled"],
   shipping_paid:          ["label_issued", "cancelled"],
   label_issued:           ["completed", "cancelled"],
   completed:              [],

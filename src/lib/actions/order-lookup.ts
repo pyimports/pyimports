@@ -31,6 +31,8 @@ export interface PublicOrderItem {
 }
 
 export interface PublicOrderDetail {
+  // id só pra o atalho "Pagar / enviar comprovante" (a consulta já exige número + CPF).
+  id: string;
   order_number: string;
   status: OrderStatus;
   payment_status: PaymentStatus;
@@ -135,6 +137,7 @@ interface OrderPublicRow {
 
 function toPublicOrderDetail(row: OrderPublicRow, shippingLinkEta: string | null): PublicOrderDetail {
   return {
+    id: row.id,
     order_number: row.order_number,
     status: row.status as OrderStatus,
     payment_status: row.payment_status as PaymentStatus,

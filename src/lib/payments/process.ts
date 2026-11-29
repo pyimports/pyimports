@@ -9,6 +9,10 @@ interface ProcessPaymentResultInput {
   orderId: string;
   status: PaymentVerificationStatus;
   paidAt?: string;
+  // Quem confirmou (padrão: gateway) — o comprovante aprovado por admin
+  // grava a própria nota/autor no histórico.
+  changedBy?: string;
+  notes?: string;
 }
 
 // Única função que decide "o que fazer quando sabemos o resultado real de um
@@ -21,6 +25,8 @@ export async function processPaymentResult({
   orderId,
   status,
   paidAt,
+  changedBy = "webhook",
+  notes: customNotes,
 }: ProcessPaymentResultInput): Promise<{ error?: string }> {
   const { data: order, error: orderError } = await service
     .from("orders")
@@ -54,11 +60,11 @@ export async function processPaymentResult({
     // confirmar o pagamento de verdade) — reativa em vez de deixar o dinheiro
     // do cliente "perdido" num pedido cancelado. Nota diferente pra chamar
     // atenção do admin (a notificação de mudança de status já avisa sozinha).
-    const notes = order.status === "cancelled"
+    const notes = customNotes ?? (order.status === "cancelled"
       ? "Pagamento aprovado pelo gateway APÓS cancelamento — pedido reativado automaticamente"
-      : "Pagamento aprovado pelo gateway";
+      : "Pagamento aprovado pelo gateway");
 
-    return transitionOrderStatus(service, orderId, "payment_confirmed", "webhook", notes);
+    return transitionOrderStatus(service, orderId, "payment_confirmed", changedBy, notes);
   }
 
   if (status === "rejected" || status === "cancelled") {

@@ -30,12 +30,17 @@ export interface CheckoutFormData {
   coupon_code?: string;
   insurance_enabled?: boolean;
   payment_method: PaymentMethod;
+  // Cartão: o pagamento é combinado com a vendedora no WhatsApp — o cliente
+  // só escolhe em quantas parcelas quer pagar (1 a 12).
+  card_installments?: number;
 }
 
 export interface CreateOrderResult {
   orderId: string;
   orderNumber: string;
   total: number;
+  // Só no cartão: WhatsApp da vendedora pra onde o cliente é levado.
+  whatsappNumber?: string;
 }
 
 interface ComputedItem {
@@ -335,6 +340,8 @@ export async function createOrder(
   // pedidos por CPF (tela Acompanhar Pedido).
   if (!data.cpf?.trim()) return { error: "CPF é obrigatório." };
   if (!isValidCpf(data.cpf)) return { error: "CPF inválido." };
+  const cardInstallments = Math.min(12, Math.max(1, Math.round(Number(data.card_installments) || 1)));
+
   if (data.payment_method !== "pix" && data.payment_method !== "card") {
     return { error: "Forma de pagamento inválida." };
   }
@@ -397,6 +404,9 @@ export async function createOrder(
         customer_email:        data.email.trim().toLowerCase(),
         customer_phone:        data.phone.trim(),
         payment_method:        data.payment_method,
+        internal_notes:        data.payment_method === "card"
+          ? `Cartão de crédito em ${cardInstallments}x — pagamento combinado com a vendedora pelo WhatsApp`
+          : null,
         // Endereço não é mais coletado no checkout — o admin combina o envio
         // (Shopee) e preenche isso depois, se precisar.
         shipping_street:       "",
@@ -489,6 +499,15 @@ export async function createOrder(
     if (data.payment_method === "pix") {
       const preferenceResult = await createPaymentPreferenceForOrder(service, orderId);
       if ("error" in preferenceResult) throw new Error(preferenceResult.error);
+    }
+
+    if (data.payment_method === "card") {
+      const { data: settings } = await service
+        .from("store_settings_public")
+        .select("whatsapp_number")
+        .eq("lock", true)
+        .single();
+      return { orderId, orderNumber, total, whatsappNumber: settings?.whatsapp_number ?? "" };
     }
 
     return { orderId, orderNumber, total };

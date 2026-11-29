@@ -1,99 +1,139 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { QRCodeSVG } from "qrcode.react";
-import { Copy, CheckCircle2, MessageCircle, Clock, Loader2, ExternalLink, ShieldCheck, AlertCircle } from "lucide-react";
+import {
+  Copy, CheckCircle2, MessageCircle, Loader2, ImagePlus, FileText, X,
+  Upload, Clock, AlertCircle, ShieldCheck, CreditCard, XCircle,
+} from "lucide-react";
 import { CheckoutSteps } from "@/components/public/CheckoutSteps";
 import { Container } from "@/components/common/SectionHeader";
 import { Button } from "@/components/common/Button";
 import { routes } from "@/lib/routes";
 import { formatCurrency } from "@/lib/formatters";
 import { generateStoreWhatsAppLink } from "@/lib/whatsapp";
-import { PAYMENT_MODE } from "@/lib/payments/mode";
+import type { PaymentProofStatus } from "@/lib/payments/proof";
+
+const MAX_FILE_SIZE = 10 * 1024 * 1024;
+const ACCEPT = "image/jpeg,image/png,image/webp,image/heic,image/heif,application/pdf";
+const SLOTS = 2;
 
 interface PagamentoClientProps {
   orderId: string;
   orderNumber: string;
   total: number;
+  method: "pix" | "card";
   pixCode: string | null;
-  pixQrUrl: string | null;
-  checkoutUrl: string | null;
-  expiresAt: string | null;
-  isStub: boolean;
+  proofStatus: PaymentProofStatus;
+  rejectionReason: string | null;
+  cancelled: boolean;
+  cardWhatsappLink: string | null;
+  cardInstallments: number | null;
   whatsappNumber: string;
 }
 
-export function PagamentoClient({
+interface SlotFile {
+  file: File;
+  preview: string | null; // object URL (imagens)
+}
+
+export function PagamentoClient(props: PagamentoClientProps) {
+  if (props.method === "card") return <CardSent {...props} />;
+  return <PixPayment {...props} />;
+}
+
+// ── Cartão: pedido enviado pra vendedora no WhatsApp ────────────────────────
+function CardSent({ orderNumber, total, cardWhatsappLink, cardInstallments }: PagamentoClientProps) {
+  return (
+    <div className="py-12">
+      <Container size="sm">
+        <div className="mb-8">
+          <CheckoutSteps currentStep={3} />
+        </div>
+
+        <div className="relative flex flex-col items-center gap-5 p-8 bg-dark-surface rounded-3xl border border-dark-border overflow-hidden text-center mb-6">
+          <div className="pointer-events-none absolute -top-24 left-1/2 -translate-x-1/2 w-72 h-72 rounded-full bg-whatsapp/15 blur-3xl" />
+          <div className="relative w-16 h-16 bg-whatsapp/10 rounded-full flex items-center justify-center">
+            <CreditCard size={28} className="text-whatsapp" />
+          </div>
+          <div className="relative space-y-1.5">
+            <h1 className="text-2xl font-bold text-dark-text">Pedido enviado pra vendedora!</h1>
+            <p className="text-muted text-sm">
+              Pedido <span className="font-mono text-dark-text">#{orderNumber}</span> · {formatCurrency(total)}
+              {cardInstallments ? ` · ${cardInstallments}x no cartão` : ""}
+            </p>
+          </div>
+          <p className="relative text-sm text-muted max-w-sm">
+            Abrimos o WhatsApp com o seu pedido pronto. É só enviar a mensagem: a vendedora te manda o link
+            do cartão de crédito pra finalizar.
+          </p>
+          {cardWhatsappLink && (
+            <a href={cardWhatsappLink} target="_blank" rel="noopener noreferrer" className="relative w-full">
+              <span className="w-full h-12 rounded-xl bg-whatsapp hover:bg-whatsapp-dark text-dark-bg font-bold text-sm flex items-center justify-center gap-2 transition-all shadow-[0_6px_24px_-6px_rgba(37,211,102,0.6)]">
+                <MessageCircle size={18} />
+                Abrir o WhatsApp de novo
+              </span>
+            </a>
+          )}
+        </div>
+
+        <p className="text-xs text-muted text-center">
+          O WhatsApp não abriu? Toque no botão acima — a mensagem já vai preenchida.
+        </p>
+      </Container>
+    </div>
+  );
+}
+
+// ── Pix direto + comprovante ────────────────────────────────────────────────
+function PixPayment({
   orderId,
   orderNumber,
   total,
   pixCode,
-  pixQrUrl,
-  checkoutUrl,
-  expiresAt,
-  isStub,
+  proofStatus: initialStatus,
+  rejectionReason: initialReason,
+  cancelled: initialCancelled,
   whatsappNumber,
 }: PagamentoClientProps) {
   const router = useRouter();
   const [copied, setCopied] = useState(false);
-  const [confirming, setConfirming] = useState(false);
-  const [confirmError, setConfirmError] = useState("");
+  const [status, setStatus] = useState<PaymentProofStatus>(initialStatus);
+  const [reason, setReason] = useState<string | null>(initialReason);
+  const [cancelled, setCancelled] = useState(initialCancelled);
+  const [slots, setSlots] = useState<(SlotFile | null)[]>(Array(SLOTS).fill(null));
+  const [sending, setSending] = useState(false);
+  const [sendError, setSendError] = useState("");
+  const inputs = useRef<(HTMLInputElement | null)[]>([]);
 
-  const showEmbeddedPayment = !!(pixQrUrl || pixCode);
-
-  const initialSeconds = expiresAt
-    ? Math.max(0, Math.floor((new Date(expiresAt).getTime() - Date.now()) / 1000))
-    : 15 * 60;
-  const [seconds, setSeconds] = useState(initialSeconds);
-
+  // Atualiza sozinho: em análise → aprovado (vai pra confirmação) / recusado.
   useEffect(() => {
-    const timer = setInterval(() => setSeconds((s) => Math.max(0, s - 1)), 1000);
-    return () => clearInterval(timer);
-  }, []);
-
-  const mins = Math.floor(seconds / 60).toString().padStart(2, "0");
-  const secs = (seconds % 60).toString().padStart(2, "0");
-
-  // ── Polling de confirmação ────────────────────────────────────────────
-  // Consulta /api/payments/status a cada poucos segundos enquanto o pedido
-  // não confirma — detecta o pagamento sem depender só do webhook chegar
-  // (motivo: um pedido real ficou preso "pendente" com o webhook nunca
-  // entregue, mesmo o gateway já tendo confirmado o pagamento de verdade).
-  // Roda mesmo com o QR code na tela, porque o cliente pode ter pago por
-  // fora do fluxo que está olhando (ex: já escaneou antes da página carregar).
-  const [paymentFailed, setPaymentFailed] = useState(false);
-
-  useEffect(() => {
-    if (PAYMENT_MODE === "manual") return;
-
-    let cancelled = false;
-
+    if (status !== "submitted") return;
+    let stop = false;
     const poll = async () => {
       try {
-        const res = await fetch(`/api/payments/status?orderId=${orderId}`);
-        if (!res.ok || cancelled) return;
-        const json = (await res.json()) as { status?: string };
-
-        if (json.status === "approved") {
-          router.push(routes.pedidoConfirmado(orderId));
-        } else if (json.status === "rejected" || json.status === "cancelled") {
-          if (!cancelled) setPaymentFailed(true);
+        const res = await fetch(`/api/payments/proof?orderId=${orderId}`, { cache: "no-store" });
+        if (!res.ok || stop) return;
+        const json = (await res.json()) as {
+          approved?: boolean; cancelled?: boolean; proofStatus?: PaymentProofStatus; rejectionReason?: string | null;
+        };
+        if (json.approved) { router.push(routes.pedidoConfirmado(orderId)); return; }
+        if (json.cancelled) setCancelled(true);
+        if (json.proofStatus && json.proofStatus !== "submitted") {
+          setStatus(json.proofStatus);
+          setReason(json.rejectionReason ?? null);
         }
-        // "pending" (ou qualquer outra coisa) — continua tentando no próximo ciclo.
-      } catch (err) {
-        // Erro de rede na consulta não pode derrubar o polling — só loga e
-        // tenta de novo no próximo ciclo.
-        console.error("Erro ao consultar status do pagamento:", err);
+      } catch {
+        // rede instável — tenta no próximo ciclo
       }
     };
+    const id = setInterval(poll, 5000);
+    return () => { stop = true; clearInterval(id); };
+  }, [status, orderId, router]);
 
-    const intervalId = setInterval(poll, 3000);
-    return () => {
-      cancelled = true;
-      clearInterval(intervalId);
-    };
-  }, [orderId, router]);
+  // Libera os object URLs das prévias ao sair.
+  useEffect(() => () => slots.forEach((s) => s?.preview && URL.revokeObjectURL(s.preview)), [slots]);
 
   const handleCopy = () => {
     if (!pixCode) return;
@@ -102,90 +142,99 @@ export function PagamentoClient({
     setTimeout(() => setCopied(false), 3000);
   };
 
-  const handleConfirm = async () => {
-    setConfirmError("");
-    setConfirming(true);
+  const pickFile = (index: number, file: File | undefined) => {
+    setSendError("");
+    if (!file) return;
+    if (!ACCEPT.split(",").includes(file.type)) {
+      setSendError("Envie uma imagem (print/foto) ou um PDF.");
+      return;
+    }
+    if (file.size > MAX_FILE_SIZE) {
+      setSendError("Arquivo muito grande — máximo 10 MB.");
+      return;
+    }
+    setSlots((prev) => {
+      const next = [...prev];
+      next[index] = { file, preview: file.type.startsWith("image/") ? URL.createObjectURL(file) : null };
+      return next;
+    });
+  };
+
+  const removeFile = (index: number) => {
+    setSlots((prev) => {
+      const next = [...prev];
+      next[index] = null;
+      return next;
+    });
+    if (inputs.current[index]) inputs.current[index]!.value = "";
+  };
+
+  const chosen = slots.filter((s): s is SlotFile => !!s);
+
+  const handleSend = async () => {
+    if (chosen.length === 0 || sending) return;
+    setSending(true);
+    setSendError("");
     try {
-      const res = await fetch("/api/payments/dev-confirm", {
+      // 1) URLs assinadas — o arquivo sobe direto pro storage.
+      const signRes = await fetch("/api/payments/proof/sign", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ orderId }),
+        body: JSON.stringify({
+          orderId,
+          files: chosen.map((s) => ({ name: s.file.name, type: s.file.type, size: s.file.size })),
+        }),
       });
-      const json = await res.json();
-      if (!res.ok) {
-        setConfirmError(json.error ?? "Erro ao confirmar pagamento.");
-        setConfirming(false);
-        return;
+      const signJson = await signRes.json();
+      if (!signRes.ok) throw new Error(signJson.error ?? "Não foi possível enviar.");
+      const uploads = signJson.uploads as { path: string; signedUrl: string }[];
+
+      // 2) Sobe cada arquivo.
+      for (let i = 0; i < uploads.length; i++) {
+        const body = new FormData();
+        body.append("cacheControl", "3600");
+        body.append("", chosen[i].file);
+        const put = await fetch(uploads[i].signedUrl, { method: "PUT", body, headers: { "x-upsert": "false" } });
+        if (!put.ok) throw new Error("Falha ao enviar o arquivo. Verifique sua internet e tente de novo.");
       }
-      router.push(routes.pedidoConfirmado(orderId));
-    } catch {
-      setConfirmError("Erro ao confirmar pagamento.");
-      setConfirming(false);
+
+      // 3) Registra o envio pra análise.
+      const regRes = await fetch("/api/payments/proof", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          orderId,
+          files: uploads.map((u, i) => ({ path: u.path, name: chosen[i].file.name, type: chosen[i].file.type, size: chosen[i].file.size })),
+        }),
+      });
+      const regJson = await regRes.json();
+      if (!regRes.ok) throw new Error(regJson.error ?? "Não foi possível registrar o comprovante.");
+
+      setStatus("submitted");
+      setReason(null);
+      setSlots(Array(SLOTS).fill(null));
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    } catch (e) {
+      setSendError(e instanceof Error ? e.message : "Não foi possível enviar.");
+    } finally {
+      setSending(false);
     }
   };
 
-  // ── Modo manual: sem gateway embutido — o link de pagamento é enviado à
-  // parte pelo WhatsApp e a confirmação é manual (ver PAYMENT_MODE). ────────
-  if (PAYMENT_MODE === "manual") {
-    const whatsappMessage = `Olá! Fiz o pedido #${orderNumber} (${formatCurrency(total)}) e estou aguardando o link de pagamento.`;
+  const helpLink = generateStoreWhatsAppLink(whatsappNumber, `Preciso de ajuda com o pagamento do pedido #${orderNumber}`);
 
+  if (cancelled) {
     return (
       <div className="py-12">
         <Container size="sm">
-          <div className="mb-8">
-            <CheckoutSteps currentStep={3} />
-          </div>
-
-          <div className="text-center mb-8">
-            <h1 className="text-2xl font-bold text-dark-text mb-2">Recebemos seu pedido!</h1>
-            <p className="text-muted">
-              Pedido #{orderNumber} · Total: <span className="text-accent font-bold">{formatCurrency(total)}</span>
-            </p>
-          </div>
-
-          <div className="relative flex flex-col items-center gap-5 p-8 bg-dark-surface rounded-3xl border border-dark-border mb-6 overflow-hidden text-center">
-            <div className="pointer-events-none absolute -top-24 left-1/2 -translate-x-1/2 w-72 h-72 rounded-full bg-whatsapp/15 blur-3xl" />
-            <div className="relative w-16 h-16 bg-whatsapp/10 rounded-full flex items-center justify-center">
-              <MessageCircle size={28} className="text-whatsapp" />
-            </div>
-            <p className="relative text-sm text-muted max-w-sm">
-              Nossa equipe vai te chamar no WhatsApp em instantes com o link de pagamento (Pix).
-            </p>
-            <a
-              href={generateStoreWhatsAppLink(whatsappNumber, whatsappMessage)}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="relative w-full"
-            >
-              <Button variant="accent" fullWidth size="lg" leftIcon={<MessageCircle size={16} />}>
-                Falar no WhatsApp agora
-              </Button>
+          <div className="flex flex-col items-center gap-4 p-8 bg-dark-surface rounded-3xl border border-dark-border text-center">
+            <XCircle size={36} className="text-danger" />
+            <h1 className="text-xl font-bold text-dark-text">Pedido #{orderNumber} cancelado</h1>
+            <p className="text-sm text-muted">Se você já pagou, fale com a gente que resolvemos na hora.</p>
+            <a href={helpLink} target="_blank" rel="noopener noreferrer" className="w-full">
+              <Button variant="outline" fullWidth leftIcon={<MessageCircle size={16} />}>Falar no WhatsApp</Button>
             </a>
           </div>
-
-          <div className="bg-dark-surface rounded-2xl border border-dark-border p-5 space-y-3 mb-6">
-            <h3 className="text-sm font-bold text-dark-text">Depois de pagar, envie pra gente:</h3>
-            {[
-              "Nome completo (o mesmo que você usou no pagamento)",
-              <>ID do pedido: <span className="font-mono text-dark-text">#{orderNumber}</span></>,
-            ].map((step, i) => (
-              <div key={i} className="flex items-start gap-3 text-sm text-muted">
-                <div className="w-5 h-5 bg-accent/10 text-accent rounded-full flex items-center justify-center flex-shrink-0 text-xs font-bold mt-0.5">
-                  {i + 1}
-                </div>
-                <span>{step}</span>
-              </div>
-            ))}
-            <p className="text-xs text-muted pt-1">
-              Assim que confirmarmos o pagamento, essa página atualiza sozinha.
-            </p>
-          </div>
-
-          <a href={generateStoreWhatsAppLink(whatsappNumber, `Preciso de ajuda com o pagamento do pedido #${orderNumber}`)} target="_blank" rel="noopener noreferrer">
-            <Button variant="outline" fullWidth leftIcon={<MessageCircle size={16} />}>
-              Preciso de ajuda — WhatsApp
-            </Button>
-          </a>
         </Container>
       </div>
     );
@@ -198,151 +247,198 @@ export function PagamentoClient({
           <CheckoutSteps currentStep={3} />
         </div>
 
-        <div className="text-center mb-8">
-          <h1 className="text-2xl font-bold text-dark-text mb-2">Finalize seu pagamento</h1>
-          <p className="text-muted">
-            Pedido #{orderNumber} · Total: <span className="text-accent font-bold">{formatCurrency(total)}</span>
-          </p>
-        </div>
-
-        {/* Timer */}
-        <div className="flex items-center justify-center gap-2 mb-6 p-3 bg-warning/5 border border-warning/20 rounded-xl">
-          <Clock size={16} className="text-warning" />
-          <span className="text-sm text-warning font-medium">
-            Pague em {mins}:{secs} antes do link expirar
-          </span>
-        </div>
-
-        {paymentFailed && (
-          <div className="flex items-center gap-2 mb-6 p-3 bg-danger/5 border border-danger/20 rounded-xl">
-            <AlertCircle size={16} className="text-danger flex-shrink-0" />
-            <span className="text-sm text-danger font-medium">
-              Esse pagamento foi recusado ou cancelado. Tente novamente ou fale com a gente pelo WhatsApp.
-            </span>
+        {/* ── Comprovante em análise ── */}
+        {status === "submitted" ? (
+          <div className="relative flex flex-col items-center gap-5 p-8 bg-dark-surface rounded-3xl border border-dark-border overflow-hidden text-center mb-6">
+            <div className="pointer-events-none absolute -top-24 left-1/2 -translate-x-1/2 w-72 h-72 rounded-full bg-accent/15 blur-3xl" />
+            <div className="relative w-16 h-16 bg-accent/10 rounded-full flex items-center justify-center">
+              <Clock size={28} className="text-accent" />
+            </div>
+            <div className="relative space-y-1.5">
+              <h1 className="text-2xl font-bold text-dark-text">Comprovante em análise</h1>
+              <p className="text-sm text-muted">
+                Pedido <span className="font-mono text-dark-text">#{orderNumber}</span> · {formatCurrency(total)}
+              </p>
+            </div>
+            <p className="relative text-sm text-muted max-w-sm">
+              Recebemos o seu comprovante! Nossa equipe está conferindo o pagamento. Assim que for aprovado,
+              esta página atualiza sozinha.
+            </p>
+            <div className="relative flex items-center gap-2 text-xs text-accent font-semibold">
+              <Loader2 size={14} className="animate-spin" />
+              Aguardando aprovação
+            </div>
           </div>
-        )}
-
-        {showEmbeddedPayment ? (
+        ) : (
           <>
-            {/* QR Code */}
-            {(pixCode || pixQrUrl) && (
-              <div className="relative flex flex-col items-center gap-6 p-8 bg-dark-surface rounded-3xl border border-dark-border mb-6 overflow-hidden">
-                {/* glow decorativo */}
-                <div className="pointer-events-none absolute -top-24 left-1/2 -translate-x-1/2 w-72 h-72 rounded-full bg-accent/20 blur-3xl" />
+            <div className="text-center mb-6">
+              <h1 className="text-2xl font-bold text-dark-text mb-2">Pague com Pix</h1>
+              <p className="text-muted">
+                Pedido #{orderNumber} · Total: <span className="text-accent font-bold">{formatCurrency(total)}</span>
+              </p>
+            </div>
 
-                <div className="relative p-5 rounded-3xl bg-gradient-to-br from-accent to-accent-light shadow-[0_8px_30px_-4px_rgba(59,130,246,0.45)]">
-                  <div className="relative p-4 bg-white rounded-2xl">
-                    {pixCode ? (
-                      <>
-                        <QRCodeSVG
-                          value={pixCode}
-                          size={280}
-                          level="H"
-                          fgColor="#0f172a"
-                          bgColor="#ffffff"
-                        />
-                        {/* Badge central azul claro com a logo PY de
-                            fundo transparente por cima — em vez do
-                            quadrado branco que o excavate da lib deixava.
-                            O nível de correção "H" já tolera esse tanto
-                            de área coberta sem quebrar a leitura. */}
-                        <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-                          <div className="w-16 h-16 rounded-xl bg-accent-light flex items-center justify-center shadow-md">
-                            {/* eslint-disable-next-line @next/next/no-img-element */}
-                            <img src="/py-logo-transparent.png" alt="" className="w-11 h-11 object-contain" />
-                          </div>
-                        </div>
-                      </>
-                    ) : (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img src={pixQrUrl ?? undefined} alt="QR Code Pix" className="w-[280px] h-[280px] object-contain" />
-                    )}
-                  </div>
+            {status === "rejected" && (
+              <div className="flex items-start gap-3 mb-6 p-4 bg-danger/5 border border-danger/25 rounded-2xl">
+                <AlertCircle size={18} className="text-danger flex-shrink-0 mt-0.5" />
+                <div className="text-sm">
+                  <p className="font-semibold text-danger">Seu comprovante não foi aprovado</p>
+                  {reason && <p className="text-muted mt-0.5">Motivo: {reason}</p>}
+                  <p className="text-muted mt-1">Envie um novo comprovante abaixo.</p>
                 </div>
-
-                <p className="relative text-sm text-muted text-center">Escaneie o QR Code com o app do seu banco</p>
               </div>
             )}
 
-            {/* Código Pix */}
-            {pixCode && (
-              <div className="space-y-3 mb-8">
-                <p className="text-sm font-medium text-dark-text">Ou copie o código:</p>
-                <div className="flex gap-2">
-                  <code className="flex-1 bg-dark-alt rounded-xl px-3 py-2.5 text-xs text-muted font-mono truncate border border-dark-border">
+            {/* ── 1. QR Code / copia e cola ── */}
+            {pixCode ? (
+              <div className="relative flex flex-col items-center gap-5 p-6 sm:p-8 bg-dark-surface rounded-3xl border border-dark-border mb-4 overflow-hidden">
+                <div className="pointer-events-none absolute -top-24 left-1/2 -translate-x-1/2 w-72 h-72 rounded-full bg-accent/20 blur-3xl" />
+                <StepTitle n={1} title="Escaneie o QR Code ou copie o código" />
+                <div className="relative p-4 rounded-3xl bg-gradient-to-br from-accent to-accent-light shadow-[0_8px_30px_-4px_rgba(59,130,246,0.45)]">
+                  <div className="relative p-3 bg-white rounded-2xl">
+                    <QRCodeSVG value={pixCode} size={240} level="H" fgColor="#0f172a" bgColor="#ffffff" />
+                    <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
+                      <div className="w-14 h-14 rounded-xl bg-[#0f172a] flex items-center justify-center shadow-md">
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img src="/z-icon.png" alt="" className="w-10 h-10 object-contain" />
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                <p className="relative text-xs text-muted text-center">
+                  O valor de <span className="text-dark-text font-semibold">{formatCurrency(total)}</span> já vem preenchido
+                </p>
+                <div className="relative w-full space-y-2">
+                  <code className="block w-full bg-dark-alt rounded-xl px-3 py-2.5 text-[11px] text-muted font-mono break-all border border-dark-border max-h-20 overflow-y-auto">
                     {pixCode}
                   </code>
-                  <Button variant="accent" size="sm" onClick={handleCopy} leftIcon={copied ? <CheckCircle2 size={14} /> : <Copy size={14} />}>
-                    {copied ? "Copiado!" : "Copiar"}
+                  <Button
+                    variant="accent"
+                    fullWidth
+                    onClick={handleCopy}
+                    leftIcon={copied ? <CheckCircle2 size={16} /> : <Copy size={16} />}
+                  >
+                    {copied ? "Código copiado!" : "Copiar código Pix"}
                   </Button>
                 </div>
               </div>
+            ) : (
+              <div className="flex items-start gap-3 mb-4 p-4 bg-warning/5 border border-warning/25 rounded-2xl">
+                <AlertCircle size={18} className="text-warning flex-shrink-0 mt-0.5" />
+                <p className="text-sm text-muted">
+                  O Pix da loja está sendo configurado. Chame a gente no WhatsApp que enviamos a chave na hora.
+                </p>
+              </div>
             )}
 
-            {/* Instructions */}
-            <div className="bg-dark-surface rounded-2xl border border-dark-border p-5 space-y-3 mb-6">
-              <h3 className="text-sm font-bold text-dark-text">Como pagar:</h3>
-              {[
-                "Abra o app do seu banco",
-                "Escaneie o QR Code ou cole o código copiado",
-                "Confirme o pagamento",
-                "Aguarde a confirmação do pagamento",
-              ].map((step, i) => (
-                <div key={i} className="flex items-center gap-3 text-sm text-muted">
-                  <div className="w-5 h-5 bg-accent/10 text-accent rounded-full flex items-center justify-center flex-shrink-0 text-xs font-bold">
-                    {i + 1}
+            {/* ── 2. Comprovante ── */}
+            <div className="p-6 sm:p-8 bg-dark-surface rounded-3xl border border-dark-border mb-6 space-y-5">
+              <StepTitle n={2} title="Envie o comprovante" />
+              <p className="text-sm text-muted -mt-2">
+                Depois de pagar, anexe o <span className="text-dark-text font-medium">print da tela</span> ou o{" "}
+                <span className="text-dark-text font-medium">PDF do comprovante</span>. Pode enviar até 2 arquivos.
+              </p>
+
+              <div className="grid grid-cols-2 gap-3">
+                {slots.map((slot, i) => (
+                  <div key={i} className="relative">
+                    <input
+                      ref={(el) => { inputs.current[i] = el; }}
+                      type="file"
+                      accept={ACCEPT}
+                      className="hidden"
+                      onChange={(e) => pickFile(i, e.target.files?.[0])}
+                    />
+                    {slot ? (
+                      <div className="relative aspect-square rounded-2xl border border-accent/50 bg-dark-alt overflow-hidden">
+                        {slot.preview ? (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img src={slot.preview} alt={slot.file.name} className="w-full h-full object-cover" />
+                        ) : (
+                          <div className="w-full h-full flex flex-col items-center justify-center gap-2 p-3 text-center">
+                            <FileText size={34} className="text-accent" />
+                            <span className="text-[11px] text-muted break-all line-clamp-2">{slot.file.name}</span>
+                          </div>
+                        )}
+                        <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 to-transparent px-2.5 py-2 flex items-center gap-1.5">
+                          <CheckCircle2 size={13} className="text-success flex-shrink-0" />
+                          <span className="text-[11px] text-white truncate">{slot.file.name}</span>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => removeFile(i)}
+                          disabled={sending}
+                          aria-label="Remover arquivo"
+                          className="absolute top-2 right-2 w-7 h-7 rounded-full bg-black/70 text-white flex items-center justify-center hover:bg-danger transition-colors"
+                        >
+                          <X size={14} />
+                        </button>
+                      </div>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => inputs.current[i]?.click()}
+                        disabled={sending}
+                        className="w-full aspect-square rounded-2xl border-2 border-dashed border-dark-border-light bg-dark-alt/60 hover:border-accent/60 hover:bg-accent/5 transition-all flex flex-col items-center justify-center gap-2 p-3 text-center"
+                      >
+                        <span className="w-12 h-12 rounded-full bg-accent/10 flex items-center justify-center">
+                          <ImagePlus size={22} className="text-accent" />
+                        </span>
+                        <span className="text-sm font-semibold text-dark-text">
+                          {i === 0 ? "Adicionar comprovante" : "Mais um arquivo"}
+                        </span>
+                        <span className="text-[11px] text-muted">{i === 0 ? "Print ou PDF" : "Opcional"}</span>
+                      </button>
+                    )}
                   </div>
-                  {step}
+                ))}
+              </div>
+
+              {sendError && (
+                <div className="flex items-start gap-2 p-3 bg-danger/5 border border-danger/20 rounded-xl">
+                  <AlertCircle size={15} className="text-danger flex-shrink-0 mt-0.5" />
+                  <p className="text-xs text-danger">{sendError}</p>
                 </div>
-              ))}
+              )}
+
+              <Button
+                variant="accent"
+                fullWidth
+                size="lg"
+                onClick={handleSend}
+                disabled={chosen.length === 0 || sending}
+                isLoading={sending}
+                leftIcon={!sending ? <Upload size={18} /> : undefined}
+              >
+                {sending ? "Enviando..." : "Enviar comprovante"}
+              </Button>
+              {chosen.length === 0 && (
+                <p className="text-xs text-muted text-center -mt-2">Anexe pelo menos um arquivo pra liberar o envio</p>
+              )}
             </div>
           </>
-        ) : (
-          checkoutUrl && (
-            <div className="flex flex-col items-center gap-6 p-8 bg-dark-surface rounded-2xl border border-dark-border mb-6">
-              <div className="w-16 h-16 bg-accent/10 rounded-full flex items-center justify-center">
-                <ShieldCheck size={28} className="text-accent" />
-              </div>
-              <p className="text-sm text-muted text-center max-w-sm">
-                Você será levado a uma página segura para concluir o pagamento via Pix.
-              </p>
-              <a href={checkoutUrl} target="_blank" rel="noopener noreferrer" className="w-full">
-                <Button variant="accent" fullWidth size="lg" leftIcon={<ExternalLink size={16} />}>
-                  Finalizar pagamento
-                </Button>
-              </a>
-            </div>
-          )
         )}
 
-        {confirmError && (
-          <p className="text-sm text-danger text-center mb-4">{confirmError}</p>
-        )}
-
-        <div className="flex flex-col gap-3">
-          <a href={`${generateStoreWhatsAppLink(whatsappNumber)}?text=Preciso+de+ajuda+com+o+pagamento+do+pedido+${orderNumber}`} target="_blank" rel="noopener noreferrer">
-            <Button variant="outline" fullWidth leftIcon={<MessageCircle size={16} />}>
-              Preciso de ajuda — WhatsApp
-            </Button>
-          </a>
-          {isStub ? (
-            <Button
-              variant="ghost"
-              fullWidth
-              size="sm"
-              onClick={handleConfirm}
-              isLoading={confirming}
-              leftIcon={!confirming ? <Loader2 size={14} /> : undefined}
-            >
-              Já realizei o pagamento (simular confirmação)
-            </Button>
-          ) : (
-            <p className="text-xs text-muted text-center">
-              A confirmação é automática — assim que o pagamento for aprovado, você verá a atualização aqui.
-            </p>
-          )}
+        <div className="flex items-center justify-center gap-2 text-xs text-muted mb-4">
+          <ShieldCheck size={14} className="text-success" />
+          Pagamento direto na conta da loja · comprovante conferido pela nossa equipe
         </div>
+
+        <a href={helpLink} target="_blank" rel="noopener noreferrer">
+          <Button variant="outline" fullWidth leftIcon={<MessageCircle size={16} />}>
+            Preciso de ajuda — WhatsApp
+          </Button>
+        </a>
       </Container>
+    </div>
+  );
+}
+
+function StepTitle({ n, title }: { n: number; title: string }) {
+  return (
+    <div className="relative flex items-center gap-2.5 self-start">
+      <span className="w-7 h-7 rounded-full bg-accent text-dark-bg text-sm font-bold flex items-center justify-center">{n}</span>
+      <h2 className="text-base font-bold text-dark-text">{title}</h2>
     </div>
   );
 }

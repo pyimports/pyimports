@@ -2,12 +2,13 @@
 // (getPaymentProvider) quanto no client (PagamentoClient), por isso fica
 // isolado num arquivo sem imports de servidor.
 //
-// "manual": o pedido só é registrado no site — o link de pagamento (ex: link
-// de cartão da Shopee) é enviado à parte pelo WhatsApp, e a confirmação
-// também é manual, feita pelo admin no painel do pedido depois que o cliente
-// manda nome completo + ID do pedido.
+// "pix_direto" (atual): sem gateway. O cliente paga um Pix direto na chave
+// da loja (QR Code + copia e cola gerados pelo site com o valor exato) e
+// envia o comprovante na página de pagamento; um admin aprova ou recusa no
+// painel do pedido. Ver pix-direct-provider.ts e migração 047.
 //
-// "gateway": usa o provider configurado em getPaymentProvider() (SupraPay/
-// PicPay) com Pix embutido no site. Cartão de crédito não é mais vendido —
-// SupraPay só processa Pix.
-export const PAYMENT_MODE: "manual" | "gateway" = "gateway";
+// "manual": o pedido só é registrado; o link de pagamento é enviado pelo
+// WhatsApp e a confirmação é manual.
+//
+// "gateway": usa o gateway configurado (SupraPay/PicPay) com Pix embutido.
+export const PAYMENT_MODE: "pix_direto" | "manual" | "gateway" = "pix_direto";

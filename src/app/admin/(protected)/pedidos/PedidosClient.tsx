@@ -27,9 +27,15 @@ const STATUS_OPTIONS = [
 
 interface Props {
   initialOrders: AdminOrder[];
+  proofSubmittedIds?: string[];
 }
 
-export function PedidosClient({ initialOrders }: Props) {
+export function PedidosClient({ initialOrders, proofSubmittedIds = [] }: Props) {
+  const proofSet = new Set(proofSubmittedIds);
+  // Precisa de ação de alguém da equipe: comprovante Pix em análise ou
+  // cliente de cartão que foi pro WhatsApp da vendedora.
+  const needsAction = (o: AdminOrder) =>
+    o.status === "pending_payment" && (proofSet.has(o.id) || o.payment_method === "card");
   const router = useRouter();
   const [, startTransition] = useTransition();
   const [search, setSearch] = useState("");
@@ -64,11 +70,15 @@ export function PedidosClient({ initialOrders }: Props) {
       o.order_number.toLowerCase().includes(q) ||
       o.customer_name.toLowerCase().includes(q) ||
       o.customer_email.toLowerCase().includes(q);
-    const matchStatus = statusFilter
+    const matchStatus = statusFilter === "__proof"
+      ? proofSet.has(o.id)
+      : statusFilter
       ? o.status === statusFilter
-      : !HIDDEN_BY_DEFAULT.includes(o.status);
+      : !HIDDEN_BY_DEFAULT.includes(o.status) || needsAction(o);
     return matchSearch && matchStatus;
-  });
+  }).sort((a, b) => Number(proofSet.has(b.id)) - Number(proofSet.has(a.id)));
+
+  const proofCount = initialOrders.filter((o) => proofSet.has(o.id)).length;
 
   const handleStatusChange = (orderId: string) => async (newStatus: OrderStatus) => {
     startTransition(async () => {
@@ -85,6 +95,21 @@ export function PedidosClient({ initialOrders }: Props) {
           {filtered.length} pedido{filtered.length !== 1 ? "s" : ""}
         </p>
       </div>
+
+      {proofCount > 0 && (
+        <button
+          type="button"
+          onClick={() => setStatusFilter(statusFilter === "__proof" ? "" : "__proof")}
+          className="w-full flex items-center justify-between gap-3 p-4 rounded-2xl border border-warning/40 bg-warning/10 hover:bg-warning/15 transition-colors text-left"
+        >
+          <span className="text-sm font-bold text-warning">
+            {proofCount} comprovante{proofCount > 1 ? "s" : ""} de Pix esperando análise
+          </span>
+          <span className="text-xs font-semibold text-warning whitespace-nowrap">
+            {statusFilter === "__proof" ? "Ver todos os pedidos" : "Ver só esses →"}
+          </span>
+        </button>
+      )}
 
       {/* Filtros */}
       <div className="flex flex-col sm:flex-row gap-3">
@@ -124,6 +149,12 @@ export function PedidosClient({ initialOrders }: Props) {
                 <tr key={order.id} className="border-b border-dark-border last:border-0 hover:bg-dark-hover transition-colors">
                   <td className="px-4 py-3 font-mono text-xs font-medium text-dark-text">
                     {order.order_number}
+                    {proofSet.has(order.id) && (
+                      <span className="block mt-1 font-sans text-[10px] font-bold uppercase tracking-wide text-warning">Comprovante em análise</span>
+                    )}
+                    {order.status === "pending_payment" && order.payment_method === "card" && (
+                      <span className="block mt-1 font-sans text-[10px] font-bold uppercase tracking-wide text-whatsapp">Cartão · WhatsApp</span>
+                    )}
                   </td>
                   <td className="px-4 py-3">
                     <div className="text-sm text-dark-text">{order.customer_name}</div>

@@ -8,6 +8,8 @@ import { Badge } from "@/components/common/Badge";
 import { OrderStatusSelect } from "@/components/admin/OrderStatusSelect";
 import { OrderStatusTimeline } from "@/components/public/OrderStatusTimeline";
 import { LabelUploader } from "@/components/admin/LabelUploader";
+import { PaymentProofCard } from "@/components/admin/PaymentProofCard";
+import type { AdminPaymentProof } from "@/lib/actions/payment-proof";
 import { useBreadcrumbLabel } from "@/components/admin/BreadcrumbContext";
 import { Button } from "@/components/common/Button";
 import { Input } from "@/components/common/Input";
@@ -28,9 +30,12 @@ import type { AdminOrder } from "@/lib/db/orders";
 
 interface Props {
   order: AdminOrder;
+  proof: AdminPaymentProof;
 }
 
-export function PedidoClient({ order }: Props) {
+export function PedidoClient({ order, proof }: Props) {
+  const isCard = order.payment_method === "card";
+  const cardInstallments = /em (\d{1,2})x/.exec(order.internal_notes ?? "")?.[1];
   const router = useRouter();
   useBreadcrumbLabel(`/admin/pedidos/${order.id}`, order.order_number);
   const [isPending, startTransition] = useTransition();
@@ -306,6 +311,14 @@ export function PedidoClient({ order }: Props) {
 
         {/* Sidebar */}
         <div className="space-y-4">
+          {!isCard && (
+            <PaymentProofCard
+              orderId={order.id}
+              proof={proof}
+              paymentConfirmed={order.payment_status === "confirmed"}
+            />
+          )}
+
           {/* Cliente */}
           <div className="bg-dark-surface rounded-2xl border border-dark-border p-5">
             <h3 className="text-xs font-semibold text-muted uppercase tracking-wider mb-3">Cliente</h3>
@@ -462,9 +475,12 @@ export function PedidoClient({ order }: Props) {
                 </div>
               )}
 
-              {(order.status === "shipping_paid" || order.shipping_label_url) && (
+              {(order.status === "payment_confirmed" || order.status === "shipping_link_pending" || order.status === "shipping_paid" || order.shipping_label_url) && (
                 <div className="mt-3 pt-3 border-t border-dark-border space-y-2">
                   <p className="text-xs font-semibold text-muted uppercase tracking-wider">Etiqueta de envio (PDF)</p>
+                  {!order.shipping_label_url && (
+                    <p className="text-xs text-muted">Gere a etiqueta e anexe aqui — ela aparece direto no pedido do cliente.</p>
+                  )}
                   <LabelUploader
                     orderId={order.id}
                     initialUrl={order.shipping_label_url}
@@ -495,7 +511,7 @@ export function PedidoClient({ order }: Props) {
               <div className="flex justify-between text-sm">
                 <span className="text-muted">Método</span>
                 <span className="text-dark-text capitalize">
-                  {order.payment_method === "pix" ? "Pix" : "Cartão"}
+                  {order.payment_method === "pix" ? "Pix direto" : `Cartão${cardInstallments ? ` · ${cardInstallments}x` : ""} (WhatsApp)`}
                 </span>
               </div>
               <div className="flex justify-between text-sm">
@@ -530,11 +546,12 @@ export function PedidoClient({ order }: Props) {
           {/* Confirmação manual — pagamento feito por fora (link enviado pelo WhatsApp).
               Some do pedido assim que confirmado: já cumpriu a função, e deixar visível
               só polui a tela do admin com um pedido que já está resolvido. */}
-          {order.payment_status !== "confirmed" && (
+          {order.payment_status !== "confirmed" && isCard && (
             <div className="bg-dark-surface rounded-2xl border border-dark-border p-5">
-              <h3 className="text-xs font-semibold text-muted uppercase tracking-wider mb-3">Confirmação manual</h3>
+              <h3 className="text-xs font-semibold text-muted uppercase tracking-wider mb-3">Cartão de crédito — confirmação</h3>
               <p className="text-xs text-muted mb-3">
-                Cole o nome que o cliente mandou pra gerar o resumo do pedido.
+                O cliente foi pro WhatsApp da vendedora{cardInstallments ? ` querendo pagar em ${cardInstallments}x` : ""}.
+                Quando o pagamento do link do cartão for aprovado, confirme aqui. Cole o nome do cliente pra gerar o resumo.
               </p>
               <Input
                 label="Nome enviado pelo cliente"

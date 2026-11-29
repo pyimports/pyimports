@@ -104,3 +104,49 @@ export const generateProductPurchaseWhatsAppLink = ({
   const text = lines.join("\n");
   return `https://wa.me/${storePhone}?text=${encodeURIComponent(text)}`;
 };
+
+// ── Compra no cartão de crédito (via vendedora no WhatsApp) ─────────────────
+// "Bom dia" / "Boa tarde" / "Boa noite" pelo horário de Brasília.
+export function brazilGreeting(date: Date = new Date()): string {
+  const hour = Number(
+    new Intl.DateTimeFormat("en-US", { timeZone: "America/Sao_Paulo", hour: "2-digit", hour12: false }).format(date)
+  ) % 24;
+  if (hour >= 5 && hour < 12) return "Bom dia";
+  if (hour >= 12 && hour < 18) return "Boa tarde";
+  return "Boa noite";
+}
+
+export interface CardOrderMessageItem {
+  name: string;
+  quantity: number;
+  detail?: string; // ex: "Cor: Preto · Tam: M"
+}
+
+export function buildCardOrderMessage(params: {
+  orderNumber?: string;
+  customerName?: string;
+  items: CardOrderMessageItem[];
+  installments: number;
+  total: number;
+  greeting?: string;
+}): string {
+  const money = (v: number) => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+  const lines: string[] = [];
+  lines.push(`${params.greeting ?? brazilGreeting()}!`);
+  lines.push("");
+  lines.push("Gostaria de fazer uma compra no *cartão de crédito*.");
+  lines.push("");
+  if (params.orderNumber) lines.push(`🧾 *Pedido:* #${params.orderNumber}`);
+  if (params.customerName?.trim()) lines.push(`👤 *Nome:* ${params.customerName.trim()}`);
+  if (params.orderNumber || params.customerName?.trim()) lines.push("");
+  lines.push("🛒 *Produtos:*");
+  for (const item of params.items) {
+    lines.push(`• ${item.quantity}x ${item.name}${item.detail ? ` (${item.detail})` : ""}`);
+  }
+  lines.push("");
+  lines.push(`💳 *Parcelas:* ${params.installments}x`);
+  lines.push(`💰 *Valor do pedido:* ${money(params.total)}`);
+  lines.push("");
+  lines.push("Aguardo o link de pagamento. Obrigado!");
+  return lines.join("\n");
+}

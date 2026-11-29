@@ -211,7 +211,7 @@ export async function saveShippingLabel(
   const { data: order } = await service.from("orders").select("status").eq("id", orderId).single();
   if (!order) return { error: "Pedido não encontrado." };
 
-  if (order.status === "shipping_paid") {
+  if (order.status === "shipping_paid" || order.status === "payment_confirmed" || order.status === "shipping_link_pending") {
     // Primeiro envio da etiqueta: grava a URL/path JUNTO com a virada de
     // status num único UPDATE (via extraFields) — nunca existe um instante
     // em que o cliente vê a etiqueta sem o resto da tela (mensagem, timeline,
