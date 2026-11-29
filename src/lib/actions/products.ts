@@ -128,6 +128,8 @@ export async function toggleProductField(
   if (error) return { error: error.message };
 
   revalidatePath("/admin/produtos");
+  revalidatePath("/");
+  revalidatePath("/produtos");
   return {};
 }
 
