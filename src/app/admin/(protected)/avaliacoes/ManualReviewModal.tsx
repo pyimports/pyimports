@@ -148,7 +148,7 @@ export function ManualReviewModal({ review, productOptions, onClose, onSaved }: 
             required
             value={orderNumber}
             onChange={(e) => setOrderNumber(e.target.value)}
-            placeholder="PY00000"
+            placeholder="ZI00000"
           />
           <Input
             label="Nome do cliente"
