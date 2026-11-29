@@ -13,6 +13,7 @@ export function EntrarClient({ next }: { next: string | null }) {
       </div>
       <LoginForm
         next={next ?? undefined}
+        stacked
         onSuccess={() => {
           router.push(next ?? "/minha-conta");
           router.refresh();

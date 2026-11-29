@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
-import { Container } from "@/components/common/SectionHeader";
 import { getMyAccount } from "@/lib/actions/customer-auth";
 import { safeNext } from "@/lib/safe-next";
 import { EntrarClient } from "./EntrarClient";
@@ -13,12 +12,8 @@ export default async function EntrarPage({ searchParams }: { searchParams: Promi
   if (await getMyAccount()) redirect(next ?? "/minha-conta");
 
   return (
-    <div className="py-14">
-      <Container size="sm">
-        <div className="max-w-2xl mx-auto">
-          <EntrarClient next={next} />
-        </div>
-      </Container>
+    <div className="w-full max-w-[420px]">
+      <EntrarClient next={next} />
     </div>
   );
 }

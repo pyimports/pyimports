@@ -13,9 +13,11 @@ interface Props {
   onSuccess: (account: MyAccount) => void;
   // Botão "Voltar ao carrinho" ao lado de "Entrar" (checkout).
   secondaryAction?: React.ReactNode;
+  // Tela estreita (página Entrar): campos um embaixo do outro.
+  stacked?: boolean;
 }
 
-export function LoginForm({ next, onSuccess, secondaryAction }: Props) {
+export function LoginForm({ next, onSuccess, secondaryAction, stacked }: Props) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [show, setShow] = useState(false);
@@ -41,7 +43,7 @@ export function LoginForm({ next, onSuccess, secondaryAction }: Props) {
 
   return (
     <form onSubmit={submit} className="space-y-4">
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+      <div className={stacked ? "grid grid-cols-1 gap-4" : "grid grid-cols-1 md:grid-cols-2 gap-4"}>
         <Input
           label="E-mail"
           type="email"
@@ -76,7 +78,7 @@ export function LoginForm({ next, onSuccess, secondaryAction }: Props) {
         <p className="text-sm text-danger bg-danger/10 border border-danger/20 rounded-xl px-3 py-2">{error}</p>
       )}
 
-      <div className="flex flex-col-reverse sm:flex-row sm:items-end justify-between gap-4">
+      <div className={stacked ? "flex flex-col-reverse gap-4 [&>div:last-child]:w-full [&>div:last-child>button]:w-full" : "flex flex-col-reverse sm:flex-row sm:items-end justify-between gap-4"}>
         <div className="space-y-1 text-sm">
           <p className="text-dark-text/90">
             Não possui uma conta?{" "}

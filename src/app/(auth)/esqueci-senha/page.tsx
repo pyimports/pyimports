@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { KeyRound, MessageCircle } from "lucide-react";
-import { Container } from "@/components/common/SectionHeader";
 import { getPublicStoreSettings } from "@/lib/db/settings";
 import { generateStoreWhatsAppLink } from "@/lib/whatsapp";
 
@@ -17,9 +16,8 @@ export default async function EsqueciSenhaPage() {
   );
 
   return (
-    <div className="py-14">
-      <Container size="sm">
-        <div className="max-w-md mx-auto bg-dark-surface border border-dark-border rounded-2xl p-6 sm:p-8 text-center space-y-5">
+    <div className="w-full max-w-[400px]">
+        <div className="bg-dark-surface border border-dark-border rounded-2xl p-6 sm:p-8 text-center space-y-5">
           <div className="w-14 h-14 rounded-2xl bg-accent/10 flex items-center justify-center mx-auto">
             <KeyRound size={26} className="text-accent" />
           </div>
@@ -41,7 +39,6 @@ export default async function EsqueciSenhaPage() {
             Lembrei a senha — voltar pro login
           </Link>
         </div>
-      </Container>
     </div>
   );
 }

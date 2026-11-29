@@ -109,7 +109,7 @@ export function CriarContaClient({ next }: { next: string | null }) {
               <p className="text-sm text-muted mt-1">Insira o seu nome para começar a criação da sua conta na nossa loja.</p>
             </div>
             <Input
-              label="Nome completo *"
+              label="Nome *"
               placeholder="Ex: Maria Silva"
               value={name}
               onChange={(e) => setName(capitalizeWords(e.target.value))}
@@ -119,7 +119,7 @@ export function CriarContaClient({ next }: { next: string | null }) {
             />
             {error && <p className="text-sm text-danger">{error}</p>}
             <Button type="submit" variant="accent" fullWidth disabled={!nameOk} rightIcon={<ArrowRight size={16} />}>
-              Continuar
+              Iniciar registro
             </Button>
           </form>
         ) : (
@@ -161,9 +161,9 @@ export function CriarContaClient({ next }: { next: string | null }) {
       </div>
 
       <p className="text-center text-sm text-dark-text/80">
-        Já tem uma conta?{" "}
-        <Link href={loginHref} className="text-accent font-semibold hover:underline">
-          Clique aqui para entrar
+        Caso já tenha uma conta,{" "}
+        <Link href={loginHref} className="text-accent hover:underline">
+          clique aqui para fazer o login
         </Link>
         .
       </p>
