@@ -186,12 +186,11 @@ function BannerPreview({ form, mode }: { form: FormState; mode: "desktop" | "mob
   const isDesktop = mode === "desktop";
   const containerClass = isDesktop ? "w-full" : "w-48 mx-auto";
 
-  // Mesmas proporções da Home (banner full-bleed, faixa baixa): 30:7 no
-  // desktop e 2:1 no celular. No tablet a Home usa 3:1 (corte lateral um
-  // pouco mais apertado) — o preview usa a proporção mais larga como guia.
+  // Mesmas proporções da Home: 3:1 no desktop (1800×600) e 16:9 no celular
+  // (1280×720) — o que aparece aqui é exatamente o que aparece no site.
   const aspectStyle = isDesktop
-    ? { aspectRatio: "30 / 7" }
-    : { aspectRatio: "2 / 1" };
+    ? { aspectRatio: "3 / 1" }
+    : { aspectRatio: "16 / 9" };
 
   return (
     <div className={containerClass}>

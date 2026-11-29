@@ -61,13 +61,14 @@ export const HeroBannerCarousel = ({ banners }: HeroBannerCarouselProps) => {
      * largura da tela, encostado nas laterais, sem cantos arredondados nem
      * borda — tanto no celular quanto no desktop. Faixa baixa pra não
      * dominar a tela:
-     *   aspect-[2/1]     → celular
-     *   sm:aspect-[3/1]  → tablet
-     *   lg:aspect-[30/7] → desktop
+     *   aspect-[16/9]    → celular (imagem mobile 1280×720)
+     *   sm:aspect-[3/1]  → tablet e desktop (imagem desktop 1800×600)
+     * Mesmas proporções que o admin recomenda — imagem no tamanho
+     * recomendado aparece inteira, sem corte em cima/embaixo.
      * As mesmas proporções são usadas no BannerPreview do admin.
      */
     <section
-      className="relative w-full aspect-[2/1] sm:aspect-[3/1] lg:aspect-[30/7] overflow-hidden select-none"
+      className="relative w-full aspect-[16/9] sm:aspect-[3/1] overflow-hidden select-none"
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
       onTouchStart={handleTouchStart}
