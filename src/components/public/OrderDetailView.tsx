@@ -8,7 +8,6 @@ import { Button } from "@/components/common/Button";
 import { Input } from "@/components/common/Input";
 import { StatusBadge, Badge } from "@/components/common/Badge";
 import { formatCurrency, formatDate, formatTime, formatDateTime } from "@/lib/formatters";
-import { maskCpfDisplay } from "@/lib/mask";
 import { generateOrderWhatsAppLink } from "@/lib/whatsapp";
 import { capitalizeWords } from "@/lib/name";
 import { confirmShippingPayment, confirmLabelReceived, requestShippingEditAuthorization } from "@/lib/actions/shipping-confirmation";
@@ -33,6 +32,7 @@ const PAYMENT_STATUS_VARIANT: Record<string, "success" | "danger" | "warning" | 
 
 interface Props {
   order: PublicOrderDetail;
+  // Chave de acesso "email|telefone" da compra (lib/customer-access.ts).
   cpf: string;
   whatsappNumber: string;
 }
@@ -410,10 +410,6 @@ export function OrderDetailView({ order, cpf, whatsappNumber }: Props) {
               <div className="flex justify-between text-sm gap-3">
                 <span className="text-muted flex-shrink-0">Nome</span>
                 <span className="text-dark-text text-right truncate">{order.customer_name}</span>
-              </div>
-              <div className="flex justify-between text-sm gap-3">
-                <span className="text-muted flex-shrink-0">CPF</span>
-                <span className="text-dark-text text-right">{maskCpfDisplay(cpf) ?? "—"}</span>
               </div>
               <div className="flex justify-between text-sm gap-3">
                 <span className="text-muted flex-shrink-0">E-mail</span>

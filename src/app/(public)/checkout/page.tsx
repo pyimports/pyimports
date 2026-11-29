@@ -8,8 +8,8 @@ import { Container } from "@/components/common/SectionHeader";
 import { Button } from "@/components/common/Button";
 import { Input } from "@/components/common/Input";
 import { formatCurrency } from "@/lib/formatters";
-import { maskPhone, maskCpf } from "@/lib/utils";
-import { isValidCpf } from "@/lib/cpf";
+import { maskPhone } from "@/lib/utils";
+import { capitalizeWords, hasFullName } from "@/lib/name";
 import { buildCardOrderMessage, generateStoreWhatsAppLink } from "@/lib/whatsapp";
 import { useCartStore } from "@/store/cart-store";
 import { createOrder } from "@/lib/actions/checkout";
@@ -34,7 +34,6 @@ export default function CheckoutPage() {
   const [name,         setName]         = useState("");
   const [email,        setEmail]        = useState("");
   const [phone,        setPhone]        = useState("");
-  const [cpf,          setCpf]          = useState("");
   // Pix: QR Code da loja + envio do comprovante na página de pagamento.
   // Cartão: o pedido vai pronto pro WhatsApp da vendedora, que manda o link.
   const [method,       setMethod]       = useState<Method>("pix");
@@ -60,10 +59,11 @@ export default function CheckoutPage() {
     // O botão fica sempre clicável — quem avisa o que está errado é essa
     // validação aqui, não um `disabled` calado no botão.
     if (!name.trim())         { setSubmitError("Nome é obrigatório.");        return; }
-    if (!cpf.trim())          { setSubmitError("CPF é obrigatório.");         return; }
-    if (!isValidCpf(cpf))     { setSubmitError("CPF inválido.");              return; }
+    if (!hasFullName(name))   { setSubmitError("Coloque nome e sobrenome.");  return; }
     if (!email.trim())        { setSubmitError("E-mail é obrigatório.");      return; }
+    if (!/^[^s@]+@[^s@]+.[^s@]+$/.test(email.trim())) { setSubmitError("E-mail inválido."); return; }
     if (!phone.trim())        { setSubmitError("Telefone é obrigatório.");    return; }
+    if (phone.replace(/D/g, "").length < 10) { setSubmitError("Telefone inválido — informe com DDD."); return; }
     if (items.length === 0)   { setSubmitError("Seu carrinho está vazio.");   return; }
 
     // Cartão: abre a aba do WhatsApp JÁ no clique (antes do await) — senão o
@@ -74,10 +74,9 @@ export default function CheckoutPage() {
     setSubmitting(true);
 
     const result = await createOrder({
-      name,
+      name: capitalizeWords(name.trim()),
       email,
       phone,
-      cpf,
       items: items.map((i) => ({
         product_id: i.product_id,
         variant_size_id: i.variant_size_id,
@@ -161,8 +160,10 @@ export default function CheckoutPage() {
             <div className="bg-dark-surface rounded-2xl border border-dark-border p-6 space-y-4">
               <h2 className="text-base font-bold text-dark-text">Dados pessoais</h2>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <Input label="Nome completo" value={name} onChange={(e) => setName(e.target.value)} placeholder="Seu nome completo" required />
-                <Input label="CPF" value={cpf} onChange={(e) => setCpf(maskCpf(e.target.value))} placeholder="000.000.000-00" maxLength={14} required />
+                {/* Primeira letra de cada nome sempre maiúscula: "hommer gta" → "Hommer Gta" */}
+                <div className="md:col-span-2">
+                  <Input label="Nome completo" value={name} onChange={(e) => setName(capitalizeWords(e.target.value))} placeholder="Seu nome completo" autoCapitalize="words" autoComplete="name" required />
+                </div>
                 <Input label="E-mail" type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="seu@email.com" required />
                 <Input label="Telefone / WhatsApp" value={phone} onChange={(e) => setPhone(maskPhone(e.target.value))} placeholder="(00) 00000-0000" maxLength={15} required />
               </div>

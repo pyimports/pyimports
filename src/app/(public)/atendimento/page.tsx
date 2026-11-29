@@ -84,7 +84,7 @@ export default async function AtendimentoPage() {
           <FaqItem question="Como acompanho meu pedido?">
             <p>
               No menu <strong className="text-dark-text">&quot;Acompanhar Pedido&quot;</strong>, informe o
-              CPF usado na compra — sem precisar de login nem senha. A página mostra todos os seus
+              e-mail e o telefone usados na compra — sem precisar de login nem senha. A página mostra todos os seus
               pedidos e atualiza sozinha conforme o status muda.
             </p>
           </FaqItem>

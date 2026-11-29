@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useEffect, useCallback } from "react";
-import { Search, Package, ArrowLeft, ChevronDown, CreditCard, LogOut } from "lucide-react";
+import { Search, Package, ArrowLeft, ChevronDown, Mail, Phone, LogOut } from "lucide-react";
 import { Container } from "@/components/common/SectionHeader";
 import { Button } from "@/components/common/Button";
 import { Input } from "@/components/common/Input";
@@ -9,7 +9,8 @@ import { Toggle } from "@/components/common/Toggle";
 import { EmptyState } from "@/components/common/EmptyState";
 import { OrderDetailView } from "@/components/public/OrderDetailView";
 import { OrderSummaryCard } from "@/components/public/OrderSummaryCard";
-import { maskCpf } from "@/lib/utils";
+import { maskPhone } from "@/lib/utils";
+import { decodeAccessKey, encodeAccessKey, validateAccessKey } from "@/lib/customer-access";
 import { generateStoreWhatsAppLink } from "@/lib/whatsapp";
 import { lookupOrdersByCpf, refreshOrdersByCpf, type PublicOrderDetail } from "@/lib/actions/order-lookup";
 
@@ -22,11 +23,11 @@ interface Props {
   whatsappMessage?: string;
 }
 
-// "Sessão" leve neste navegador — guarda só o CPF (o mesmo "segredo" já usado
-// pra destravar a busca) com validade de 30 dias, pra não pedir o CPF de
-// novo a cada visita neste dispositivo. Não é autenticação de verdade (não
+// "Sessão" leve neste navegador — guarda só o e-mail + telefone (o mesmo
+// "segredo" usado pra destravar a busca) com validade de 30 dias, pra não
+// pedir de novo a cada visita neste dispositivo. Não é autenticação de verdade (não
 // existe senha no site), só evita redigitar; sair também é imediato.
-const SAVED_CPF_KEY = "tsf_saved_cpf";
+const SAVED_CPF_KEY = "zelman_order_access";
 const SAVED_CPF_DAYS = 30;
 
 function readSavedCpf(): string | null {
@@ -62,7 +63,10 @@ function clearSavedCpf() {
 }
 
 export default function AcompanharPedidoClient({ whatsappNumber, whatsappMessage }: Props) {
-  const [cpf, setCpf] = useState("");
+  const [email, setEmail] = useState("");
+  const [phone, setPhone] = useState("");
+  // Chave de acesso "email|telefone" (ver lib/customer-access.ts).
+  const cpf = encodeAccessKey(email, phone);
   const [keepSaved, setKeepSaved] = useState(true);
   const [loading, setLoading] = useState(false);
   const [initializing, setInitializing] = useState(true);
@@ -83,8 +87,9 @@ export default function AcompanharPedidoClient({ whatsappNumber, whatsappMessage
   const handleSearch = useCallback(async (cpfOverride?: string) => {
     const cpfToUse = cpfOverride ?? cpf;
     resetSearchState();
-    if (!cpfToUse.trim()) {
-      setFormError("Preencha o CPF.");
+    const invalid = validateAccessKey(cpfToUse);
+    if (invalid) {
+      setFormError(invalid);
       return;
     }
     setLoading(true);
@@ -120,7 +125,9 @@ export default function AcompanharPedidoClient({ whatsappNumber, whatsappMessage
   useEffect(() => {
     const saved = readSavedCpf();
     if (saved) {
-      setCpf(saved);
+      const d = decodeAccessKey(saved);
+      setEmail(d.email);
+      setPhone(maskPhone(d.phone));
       handleSearch(saved).finally(() => setInitializing(false));
     } else {
       setInitializing(false);
@@ -175,7 +182,8 @@ export default function AcompanharPedidoClient({ whatsappNumber, whatsappMessage
 
   const handleLogout = () => {
     clearSavedCpf();
-    setCpf("");
+    setEmail("");
+    setPhone("");
     resetSearchState();
   };
 
@@ -191,7 +199,7 @@ export default function AcompanharPedidoClient({ whatsappNumber, whatsappMessage
               <Package size={28} className="text-accent" />
             </div>
             <h1 className="text-2xl font-bold text-dark-text mb-2">Acompanhar pedido</h1>
-            <p className="text-muted">Sem login, sem senha. Informe o CPF usado na compra pra ver seus pedidos.</p>
+            <p className="text-muted">Sem login, sem senha. Informe o e-mail e o telefone usados na compra pra ver seus pedidos.</p>
           </div>
         ) : (
           <div className="flex items-center justify-between gap-4 mb-8 flex-wrap">
@@ -224,12 +232,21 @@ export default function AcompanharPedidoClient({ whatsappNumber, whatsappMessage
         {!initializing && !showingDetail && !result && (
           <div className="bg-dark-surface rounded-2xl border border-dark-border p-6 space-y-4 mb-8">
             <Input
-              label="CPF"
-              placeholder="000.000.000-00"
-              value={cpf}
-              onChange={(e) => setCpf(maskCpf(e.target.value))}
-              maxLength={14}
-              leftIcon={<CreditCard size={15} />}
+              label="E-mail"
+              type="email"
+              placeholder="seu@email.com"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              leftIcon={<Mail size={15} />}
+              onKeyDown={(e) => e.key === "Enter" && handleSearch()}
+            />
+            <Input
+              label="Telefone / WhatsApp"
+              placeholder="(00) 00000-0000"
+              value={phone}
+              onChange={(e) => setPhone(maskPhone(e.target.value))}
+              maxLength={15}
+              leftIcon={<Phone size={15} />}
               onKeyDown={(e) => e.key === "Enter" && handleSearch()}
             />
 
@@ -237,7 +254,7 @@ export default function AcompanharPedidoClient({ whatsappNumber, whatsappMessage
               checked={keepSaved}
               onChange={setKeepSaved}
               label="Manter acesso salvo neste dispositivo por 30 dias"
-              description="Assim você não precisa digitar o CPF toda vez que visitar esta página neste navegador."
+              description="Assim você não precisa digitar seus dados toda vez que visitar esta página neste navegador."
             />
 
             {formError && (

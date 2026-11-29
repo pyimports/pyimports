@@ -7,7 +7,7 @@ const BUCKET = "customer-review-images";
 
 // POST /api/reviews/upload-image — sobe uma foto da avaliação do cliente
 // (sem autenticação: rota pública, mesma bucket/limite do upload de reviews
-// do admin). O envio final da avaliação (submitCustomerReview) revalida CPF
+// do admin). O envio final da avaliação (submitCustomerReview) revalida e-mail + telefone
 // e pedido — esta rota só valida tipo/tamanho do arquivo.
 export async function POST(request: NextRequest) {
   let formData: FormData;

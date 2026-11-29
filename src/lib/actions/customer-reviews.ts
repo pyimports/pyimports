@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { createServiceClient } from "@/lib/supabase/server";
 import { checkAndRecordLookupAttempt } from "@/lib/order-lookup-rate-limit";
-import { digitsOnly, isValidCpf } from "@/lib/cpf";
+import { resolveAccessCustomerIds, validateAccessKey } from "@/lib/customer-access";
 import { requireAdmin, requireAdminWrite } from "@/lib/auth/admin-guard";
 import { routes } from "@/lib/routes";
 import { brasiliaDateStringToUTC, brasiliaToday } from "@/lib/timezone";
@@ -18,12 +18,12 @@ const dateOnlyToTimestamp = (dateStr: string): string => brasiliaDateStringToUTC
 
 // ---------------------------------------------------------------------------
 // Avaliação enviada pelo próprio cliente, vinculada a um pedido real
-// (verificado por CPF, mesmo padrão de order-lookup.ts), com aprovação do
+// (verificado por e-mail + telefone, mesmo padrão de order-lookup.ts), com aprovação do
 // admin antes de aparecer publicamente em /avaliacoes.
 // ---------------------------------------------------------------------------
 
 const NOT_FOUND_MESSAGE =
-  "Não encontramos pedidos com esse CPF. Confira o número ou fale com nosso atendimento.";
+  "Não encontramos pedidos com esse e-mail e telefone. Confira os dados usados na compra ou fale com nosso atendimento.";
 const NO_ELIGIBLE_ORDERS_MESSAGE = "Todos os seus pedidos já foram avaliados. Obrigado!";
 const RATE_LIMIT_MESSAGE = "Muitas tentativas de busca. Aguarde alguns minutos e tente novamente.";
 
@@ -36,23 +36,17 @@ export interface ReviewableOrder {
 
 export type ReviewableOrdersResult = { error: string } | { orders: ReviewableOrder[] };
 
-// Busca os pedidos pagos desse CPF que ainda não têm avaliação — passo 1 do
+// Busca os pedidos pagos desse cliente (e-mail + telefone) que ainda não têm avaliação — passo 1 do
 // fluxo público de avaliação (o cliente escolhe qual pedido avaliar).
-export async function lookupReviewableOrders(cpfRaw: string): Promise<ReviewableOrdersResult> {
+export async function lookupReviewableOrders(accessKey: string): Promise<ReviewableOrdersResult> {
   const { allowed } = await checkAndRecordLookupAttempt();
   if (!allowed) return { error: RATE_LIMIT_MESSAGE };
 
-  if (!isValidCpf(cpfRaw)) return { error: "Informe um CPF válido." };
+  const invalidAccess = validateAccessKey(accessKey);
+  if (invalidAccess) return { error: invalidAccess };
 
   const service = createServiceClient();
-  const cpfDigits = digitsOnly(cpfRaw);
-
-  const { data: customers } = await service
-    .from("customers")
-    .select("id")
-    .eq("cpf_cnpj", cpfDigits);
-
-  const customerIds = (customers ?? []).map((c) => c.id);
+  const customerIds = await resolveAccessCustomerIds(service, accessKey);
   if (customerIds.length === 0) return { error: NOT_FOUND_MESSAGE };
 
   const { data: orders } = await service
@@ -92,7 +86,7 @@ export async function lookupReviewableOrders(cpfRaw: string): Promise<Reviewable
 }
 
 export interface SubmitCustomerReviewInput {
-  cpf: string;
+  cpf: string; // chave de acesso "email|telefone" (lib/customer-access.ts)
   orderId: string;
   rating: number;
   recommends: boolean;
@@ -106,7 +100,8 @@ export type SubmitCustomerReviewResult = { error: string } | { success: true };
 export async function submitCustomerReview(
   input: SubmitCustomerReviewInput
 ): Promise<SubmitCustomerReviewResult> {
-  if (!isValidCpf(input.cpf)) return { error: "CPF inválido." };
+  const invalidAccess = validateAccessKey(input.cpf);
+  if (invalidAccess) return { error: invalidAccess };
   if (!Number.isInteger(input.rating) || input.rating < 1 || input.rating > 5) {
     return { error: "Nota inválida." };
   }
@@ -130,7 +125,6 @@ export async function submitCustomerReview(
   }
 
   const service = createServiceClient();
-  const cpfDigits = digitsOnly(input.cpf);
 
   const { data: order } = await service
     .from("orders")
@@ -146,14 +140,9 @@ export async function submitCustomerReview(
   }
   if (!order.customer_id) return { error: "Pedido não encontrado." };
 
-  const { data: customer } = await service
-    .from("customers")
-    .select("cpf_cnpj")
-    .eq("id", order.customer_id)
-    .single();
-
-  if (!customer || customer.cpf_cnpj !== cpfDigits) {
-    return { error: "Esse pedido não pertence a esse CPF." };
+  const allowedCustomerIds = await resolveAccessCustomerIds(service, input.cpf);
+  if (!allowedCustomerIds.includes(order.customer_id)) {
+    return { error: "Esse pedido não pertence a esse e-mail e telefone." };
   }
 
   const { data: existing } = await service
@@ -169,7 +158,7 @@ export async function submitCustomerReview(
 
   const { error } = await service.from("customer_reviews").insert({
     order_id: order.id,
-    customer_cpf: cpfDigits,
+    customer_cpf: null,
     customer_name: order.customer_name,
     order_number: order.order_number,
     rating: input.rating,

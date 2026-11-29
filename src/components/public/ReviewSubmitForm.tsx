@@ -4,7 +4,8 @@ import React, { useState } from "react";
 import { Star, Search, Package, X, ImagePlus, CheckCircle2, ThumbsUp, ThumbsDown } from "lucide-react";
 import { Input, Textarea } from "@/components/common/Input";
 import { Button } from "@/components/common/Button";
-import { maskCpf } from "@/lib/utils";
+import { maskPhone } from "@/lib/utils";
+import { encodeAccessKey } from "@/lib/customer-access";
 import { formatDateShort } from "@/lib/formatters";
 import { brasiliaToday } from "@/lib/timezone";
 import { lookupReviewableOrders, submitCustomerReview, type ReviewableOrder } from "@/lib/actions/customer-reviews";
@@ -16,7 +17,10 @@ const MAX_IMAGES = 4;
 export function ReviewSubmitForm() {
   const [step, setStep] = useState<Step>("cpf");
 
-  const [cpf, setCpf] = useState("");
+  const [email, setEmail] = useState("");
+  const [phone, setPhone] = useState("");
+  // Chave de acesso (e-mail + telefone da compra) — substitui o antigo CPF.
+  const cpf = encodeAccessKey(email, phone);
   const [cpfLoading, setCpfLoading] = useState(false);
   const [cpfError, setCpfError] = useState("");
 
@@ -124,22 +128,29 @@ export function ReviewSubmitForm() {
           <div>
             <h3 className="text-base font-bold text-dark-text">Avaliar minha compra</h3>
             <p className="text-sm text-muted mt-1">
-              Informe o CPF usado na compra pra localizarmos seus pedidos.
+              Informe o e-mail e o telefone usados na compra pra localizarmos seus pedidos.
             </p>
           </div>
           <Input
-            label="CPF"
-            value={cpf}
-            onChange={(e) => setCpf(maskCpf(e.target.value))}
-            placeholder="000.000.000-00"
-            maxLength={14}
+            label="E-mail"
+            type="email"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            placeholder="seu@email.com"
+          />
+          <Input
+            label="Telefone / WhatsApp"
+            value={phone}
+            onChange={(e) => setPhone(maskPhone(e.target.value))}
+            placeholder="(00) 00000-0000"
+            maxLength={15}
             error={cpfError}
           />
           <Button
             variant="accent"
             leftIcon={<Search size={16} />}
             isLoading={cpfLoading}
-            disabled={cpf.length < 14}
+            disabled={!email.includes("@") || phone.replace(/\D/g, "").length < 10}
             onClick={handleSearchOrders}
           >
             Buscar meus pedidos

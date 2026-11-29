@@ -4,8 +4,8 @@ import { createServiceClient } from "@/lib/supabase/server";
 import { resolveBasePrice, calculateQuantityDiscountPrice } from "@/lib/pricing";
 import { createPaymentPreferenceForOrder } from "@/lib/payments/create-preference";
 import { getPublicStoreSettings } from "@/lib/db/settings";
-import { digitsOnly, isValidCpf } from "@/lib/cpf";
 import { brasiliaToday } from "@/lib/timezone";
+import { capitalizeWords } from "@/lib/name";
 import type { PaymentMethod } from "@/types";
 
 // ---------------------------------------------------------------------------
@@ -25,7 +25,8 @@ export interface CheckoutFormData {
   name: string;
   email: string;
   phone: string;
-  cpf: string;
+  // CPF não é mais pedido no checkout (só nome, telefone e e-mail).
+  cpf?: string;
   items: CheckoutItemInput[];
   coupon_code?: string;
   insurance_enabled?: boolean;
@@ -331,15 +332,14 @@ export async function createOrder(
   data: CheckoutFormData
 ): Promise<CreateOrderResult | { error: string }> {
   // Validação server-side (defesa em profundidade)
+  // Primeira letra de cada nome maiúscula, mesmo que venha de outro lugar.
+  data = { ...data, name: capitalizeWords(data.name.trim().replace(/s+/g, " ")) };
   if (!data.name.trim())         return { error: "Nome é obrigatório." };
   if (!data.email.trim())        return { error: "E-mail é obrigatório." };
   if (!data.phone.trim())        return { error: "Telefone é obrigatório." };
   if (!data.items || data.items.length === 0) return { error: "Carrinho vazio." };
-  // CPF é obrigatório — a PYX Gate exige customer.document pra criar
-  // qualquer cobrança Pix/cartão, além de já ser usado na busca pública de
-  // pedidos por CPF (tela Acompanhar Pedido).
-  if (!data.cpf?.trim()) return { error: "CPF é obrigatório." };
-  if (!isValidCpf(data.cpf)) return { error: "CPF inválido." };
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(data.email.trim())) return { error: "E-mail inválido." };
+  if (data.phone.replace(/\D/g, "").length < 10) return { error: "Telefone inválido — informe com DDD." };
   const cardInstallments = Math.min(12, Math.max(1, Math.round(Number(data.card_installments) || 1)));
 
   if (data.payment_method !== "pix" && data.payment_method !== "card") {
@@ -376,7 +376,7 @@ export async function createOrder(
     const total = Math.max(0, Number((subtotalPix + shippingValue + insuranceValue - couponDiscount).toFixed(2)));
 
     // 3. Upsert cliente por e-mail (cria se novo, atualiza dados se existente)
-    // CPF agora é obrigatório no checkout (validado acima), sempre gravado.
+    // Sem CPF: o cliente se identifica por e-mail + telefone (Acompanhar Pedido).
     // Endereço não é mais coletado no checkout — o admin combina o envio
     // (Shopee) e preenche isso depois, se precisar.
     const { data: customer, error: customerError } = await service
@@ -386,7 +386,6 @@ export async function createOrder(
           name:     data.name.trim(),
           email:    data.email.trim().toLowerCase(),
           phone:    data.phone.trim(),
-          cpf_cnpj: digitsOnly(data.cpf),
         },
         { onConflict: "email" }
       )

@@ -2,20 +2,20 @@
 
 import { createServiceClient } from "@/lib/supabase/server";
 import { checkAndRecordLookupAttempt } from "@/lib/order-lookup-rate-limit";
-import { digitsOnly, isValidCpf } from "@/lib/cpf";
+import { resolveAccessCustomerIds, validateAccessKey } from "@/lib/customer-access";
 import { maskPhoneDisplay, maskEmailDisplay } from "@/lib/mask";
 import { maybeReleaseShippingLink, maybeAutoCompleteOrder, nextReleaseWindowStart } from "@/lib/orders/shipping-link";
 import type { OrderStatus, PaymentStatus, PaymentMethod, OrderStatusHistory } from "@/types";
 
 // ---------------------------------------------------------------------------
-// Busca pública de pedidos (sem login) — só por CPF, sem 2º fator de
+// Busca pública de pedidos (sem login) — por e-mail + telefone da compra, sem 2º fator de
 // confirmação (decisão consciente: simplicidade para o cliente em troca de
 // não confirmar que quem busca é o dono do CPF). Nunca expõe dado bruto: o
 // mascaramento acontece aqui, antes de montar a resposta.
 // ---------------------------------------------------------------------------
 
 const NOT_FOUND_MESSAGE =
-  "Não encontramos pedidos com esse CPF. Confira o número ou fale com nosso atendimento.";
+  "Não encontramos pedidos com esse e-mail e telefone. Confira os dados usados na compra ou fale com nosso atendimento.";
 const RATE_LIMIT_MESSAGE = "Muitas tentativas de busca. Aguarde alguns minutos e tente novamente.";
 
 export interface PublicOrderItem {
@@ -31,7 +31,7 @@ export interface PublicOrderItem {
 }
 
 export interface PublicOrderDetail {
-  // id só pra o atalho "Pagar / enviar comprovante" (a consulta já exige número + CPF).
+  // id só pra o atalho "Pagar / enviar comprovante" (a consulta já exige e-mail + telefone).
   id: string;
   order_number: string;
   status: OrderStatus;
@@ -190,34 +190,29 @@ function toPublicOrderDetail(row: OrderPublicRow, shippingLinkEta: string | null
   };
 }
 
-export async function lookupOrdersByCpf(cpfRaw: string): Promise<OrderListLookupResult> {
+export async function lookupOrdersByCpf(accessKey: string): Promise<OrderListLookupResult> {
   const { allowed } = await checkAndRecordLookupAttempt();
   if (!allowed) return { error: RATE_LIMIT_MESSAGE };
 
-  return performOrderLookup(cpfRaw);
+  return performOrderLookup(accessKey);
 }
 
 // Sem rate limit — usada só pra atualização automática em segundo plano
-// (ver AcompanharPedidoClient.tsx) de um CPF que o cliente já validou nesta
-// mesma sessão. O limite de tentativas existe pra impedir adivinhar CPFs
+// (ver AcompanharPedidoClient.tsx) de um acesso (e-mail + telefone) que o cliente já validou nesta
+// mesma sessão. O limite de tentativas existe pra impedir adivinhar dados
 // aleatórios (enumeração), não pra atrapalhar quem já está vendo o próprio
 // pedido e só quer a tela atualizando sozinha.
-export async function refreshOrdersByCpf(cpfRaw: string): Promise<OrderListLookupResult> {
-  return performOrderLookup(cpfRaw);
+export async function refreshOrdersByCpf(accessKey: string): Promise<OrderListLookupResult> {
+  return performOrderLookup(accessKey);
 }
 
-async function performOrderLookup(cpfRaw: string): Promise<OrderListLookupResult> {
-  if (!isValidCpf(cpfRaw)) return { error: "Informe um CPF válido." };
+// accessKey = "email|telefone" usados na compra (ver lib/customer-access.ts).
+async function performOrderLookup(accessKey: string): Promise<OrderListLookupResult> {
+  const invalid = validateAccessKey(accessKey);
+  if (invalid) return { error: invalid };
 
   const service = createServiceClient();
-  const cpfDigits = digitsOnly(cpfRaw);
-
-  const { data: customers } = await service
-    .from("customers")
-    .select("id")
-    .eq("cpf_cnpj", cpfDigits);
-
-  const customerIds = (customers ?? []).map((c) => c.id);
+  const customerIds = await resolveAccessCustomerIds(service, accessKey);
   if (customerIds.length === 0) return { error: NOT_FOUND_MESSAGE };
 
   const { data: rows } = await service

@@ -4,7 +4,7 @@ import { getPublicStoreSettings } from "@/lib/db/settings";
 
 export const metadata: Metadata = {
   title: "Acompanhar pedido",
-  description: "Localize sua compra pelo número do pedido, CPF ou e-mail.",
+  description: "Localize sua compra pelo e-mail e telefone usados no pedido.",
 };
 
 export default async function AcompanharPedidoPage() {
