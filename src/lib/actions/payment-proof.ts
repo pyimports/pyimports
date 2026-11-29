@@ -10,6 +10,7 @@ import { revalidatePath } from "next/cache";
 import { requireAdmin, requireAdminWrite } from "@/lib/auth/admin-guard";
 import { createServiceClient } from "@/lib/supabase/server";
 import { createUntypedServiceClient } from "@/lib/supabase/untyped";
+import { sendProofRejectedEmail } from "@/lib/email/notify";
 import { processPaymentResult } from "@/lib/payments/process";
 import { PROOF_BUCKET, type PaymentProofFile, type PaymentProofStatus } from "@/lib/payments/proof";
 
@@ -123,6 +124,7 @@ export async function rejectPaymentProof(orderId: string, reason: string): Promi
     .eq("id", orderId);
   if (error) return { error: error.message };
 
+  await sendProofRejectedEmail(orderId, cleanReason);
   revalidateOrder(orderId);
   return {};
 }

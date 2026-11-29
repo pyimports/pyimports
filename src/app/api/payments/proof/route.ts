@@ -1,3 +1,4 @@
+import { sendStoreProofEmail } from "@/lib/email/notify";
 import { NextRequest, NextResponse } from "next/server";
 import { revalidatePath } from "next/cache";
 import { createUntypedServiceClient } from "@/lib/supabase/untyped";
@@ -85,6 +86,9 @@ export async function POST(request: NextRequest) {
     .eq("status", "pending_payment");
 
   if (error) return NextResponse.json({ error: "Não foi possível registrar o comprovante." }, { status: 500 });
+
+  // Aviso pra loja: comprovante novo pra analisar (aguardado; nunca lança erro).
+  await sendStoreProofEmail(order.id);
 
   revalidatePath(`/admin/pedidos/${order.id}`);
   revalidatePath("/admin/pedidos");

@@ -15,6 +15,7 @@ import { createUntypedServiceClient } from "@/lib/supabase/untyped";
 import { requireAdmin, requireAdminWrite } from "@/lib/auth/admin-guard";
 import { capitalizeWords, hasFullName } from "@/lib/name";
 import { isValidEmail } from "@/lib/email";
+import { sendWelcomeEmail } from "@/lib/email/notify";
 
 export interface MyAccount {
   name: string;
@@ -108,6 +109,7 @@ export async function signUpCustomer(input: {
   if (signInError) return { error: "Conta criada! Agora é só entrar com seu e-mail e senha." };
 
   revalidatePath("/", "layout");
+  await sendWelcomeEmail(email, name);
   return { account: { name, firstName: name.split(" ")[0], email, phone } };
 }
 

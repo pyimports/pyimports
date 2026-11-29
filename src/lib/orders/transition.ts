@@ -2,6 +2,7 @@ import { createServiceClient } from "@/lib/supabase/server";
 import { ORDER_STATUS_LABELS } from "@/types";
 import type { OrderStatus } from "@/types";
 import { VALID_TRANSITIONS } from "./status-transitions";
+import { sendOrderStatusEmail } from "@/lib/email/notify";
 
 // Única fonte de verdade para mudança de status de pedido — usada pela action
 // de admin (updateOrderStatus) e pelo processamento de pagamento (webhook /
@@ -71,6 +72,10 @@ export async function transitionOrderStatus(
       new_status:      newStatus,
     },
   });
+
+  // E-mail pro cliente (pagamento aprovado, frete liberado, enviado, concluído,
+  // cancelado) + aviso de venda pra loja. Aguardado; nunca lança erro.
+  await sendOrderStatusEmail(orderId, newStatus);
 
   return {};
 }

@@ -7,6 +7,7 @@ import { getPublicStoreSettings } from "@/lib/db/settings";
 import { brasiliaToday } from "@/lib/timezone";
 import { capitalizeWords } from "@/lib/name";
 import { getMyAccount } from "@/lib/actions/customer-auth";
+import { sendOrderReceivedEmail } from "@/lib/email/notify";
 import type { PaymentMethod } from "@/types";
 
 // ---------------------------------------------------------------------------
@@ -509,6 +510,9 @@ export async function createOrder(
       const preferenceResult = await createPaymentPreferenceForOrder(service, orderId);
       if ("error" in preferenceResult) throw new Error(preferenceResult.error);
     }
+
+    // E-mail "Recebemos seu pedido" (aguardado; nunca lança erro).
+    await sendOrderReceivedEmail(orderId);
 
     if (data.payment_method === "card") {
       const { data: settings } = await service
