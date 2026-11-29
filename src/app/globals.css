@@ -295,3 +295,27 @@ body {
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
 }
+
+/* ------------------------------------------------------------------
+   Painel admin no CELULAR (< 1024px) — junto com AdminMobileNav e os
+   cartões das listas. Tabelas que sobraram rolam pro lado (sem estourar
+   a tela), títulos menores e toque mais limpo.
+   ------------------------------------------------------------------ */
+@media (max-width: 1023px) {
+  .admin-main table {
+    display: block;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    max-width: 100%;
+  }
+  .admin-main th {
+    white-space: nowrap;
+  }
+  .admin-main h1.text-2xl {
+    font-size: 1.375rem;
+    line-height: 1.75rem;
+  }
+  .admin-main {
+    -webkit-tap-highlight-color: transparent;
+  }
+}

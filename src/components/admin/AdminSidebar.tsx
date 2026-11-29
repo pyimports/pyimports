@@ -27,7 +27,7 @@ import { routes } from "@/lib/routes";
 import { logoutAdmin } from "@/lib/actions/auth";
 import { CONFIG_GROUPS, resolveConfigSection } from "@/lib/admin-config-sections";
 
-const NAV_GROUPS = [
+export const NAV_GROUPS = [
   {
     label: "Principal",
     items: [

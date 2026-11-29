@@ -50,7 +50,7 @@ export const Modal = ({
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4">
       {/* Overlay */}
       <div
         className="absolute inset-0 bg-black/60 backdrop-blur-sm"
@@ -60,11 +60,18 @@ export const Modal = ({
       {/* Modal */}
       <div
         className={[
-          "relative w-full bg-dark-surface border border-dark-border-light rounded-2xl",
-          "shadow-2xl animate-fade-in max-h-[90vh] overflow-y-auto",
+          // Celular: painel que sobe de baixo (estilo app). Computador: centralizado.
+          "relative w-full bg-dark-surface border border-dark-border-light rounded-t-3xl sm:rounded-2xl",
+          "shadow-2xl animate-fade-in max-h-[92dvh] sm:max-h-[90vh] overflow-y-auto",
+          "pb-[env(safe-area-inset-bottom)] sm:pb-0",
           sizeClasses[size],
         ].join(" ")}
       >
+        {/* Alça (celular) */}
+        <div className="sm:hidden flex justify-center pt-2.5 pb-1">
+          <span className="w-10 h-1.5 rounded-full bg-dark-border-light" />
+        </div>
+
         {/* Header */}
         {title && (
           <div className="flex items-center justify-between px-6 py-4 border-b border-dark-border sticky top-0 bg-dark-surface z-10">

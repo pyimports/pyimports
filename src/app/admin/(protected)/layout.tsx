@@ -26,8 +26,15 @@ export default async function AdminProtectedLayout({
 
   if (!profile) redirect("/admin/login");
 
+  // Comprovantes esperando análise — badge no ícone de Pedidos (celular).
+  const { count: pendingProofs } = await service
+    .from("orders")
+    .select("id", { count: "exact", head: true })
+    .eq("payment_proof_status" as "status", "submitted" as never)
+    .neq("payment_status", "confirmed");
+
   return (
-    <AdminShell adminName={profile.name} adminEmail={profile.email} adminRole={profile.role}>
+    <AdminShell adminName={profile.name} adminEmail={profile.email} adminRole={profile.role} pendingProofs={pendingProofs ?? 0}>
       {children}
     </AdminShell>
   );

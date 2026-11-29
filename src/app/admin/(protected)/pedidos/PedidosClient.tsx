@@ -3,7 +3,8 @@
 import React, { useState, useEffect, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Eye } from "lucide-react";
+import { Eye, ChevronRight } from "lucide-react";
+import { StatusBadge } from "@/components/common/Badge";
 import { SearchInput } from "@/components/common/SearchInput";
 import { Select } from "@/components/common/Select";
 import { OrderStatusSelect } from "@/components/admin/OrderStatusSelect";
@@ -130,8 +131,60 @@ export function PedidosClient({ initialOrders, proofSubmittedIds = [] }: Props) 
         </div>
       </div>
 
-      {/* Tabela */}
-      <div className="bg-dark-surface rounded-2xl border border-dark-border overflow-hidden">
+      {/* Celular: cartões */}
+      <div className="lg:hidden space-y-2.5">
+        {filtered.map((order) => {
+          const proof = proofSet.has(order.id);
+          return (
+            <div
+              key={order.id}
+              className={[
+                "rounded-2xl border bg-dark-surface overflow-hidden",
+                proof ? "border-warning/50 shadow-[0_8px_30px_-12px_rgba(245,158,11,0.45)]" : "border-dark-border",
+              ].join(" ")}
+            >
+              <Link href={routes.admin.pedido(order.id)} className="block p-4 active:bg-dark-hover">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="font-mono text-[13px] font-bold text-dark-text">#{order.order_number}</p>
+                    <p className="text-sm font-semibold text-dark-text truncate mt-1">{order.customer_name}</p>
+                    <p className="text-[11px] text-muted truncate">{order.customer_email}</p>
+                  </div>
+                  <div className="text-right flex-shrink-0">
+                    <p className="text-base font-extrabold text-dark-text tabular-nums">{formatCurrency(order.total)}</p>
+                    <p className="text-[11px] text-muted mt-0.5">{formatDate(order.created_at)} · {formatTime(order.created_at)}</p>
+                  </div>
+                </div>
+                <div className="flex items-center gap-2 flex-wrap mt-3">
+                  {proof ? (
+                    <span className="px-2 py-0.5 rounded-full border border-warning/40 bg-warning/10 text-[11px] font-bold text-warning">Comprovante em análise</span>
+                  ) : (
+                    <StatusBadge status={order.status} size="sm" />
+                  )}
+                  {order.payment_method === "card" && (
+                    <span className="px-2 py-0.5 rounded-full border border-whatsapp/30 bg-whatsapp/10 text-[11px] font-semibold text-whatsapp">Cartão</span>
+                  )}
+                  <span className="text-[11px] text-muted">{order.item_count} {order.item_count === 1 ? "item" : "itens"}</span>
+                  <ChevronRight size={16} className="ml-auto text-muted" />
+                </div>
+              </Link>
+              <div className="px-4 py-3 border-t border-dark-border bg-dark-alt/40">
+                {proof ? (
+                  <ProofQuickActions orderId={order.id} orderNumber={order.order_number} />
+                ) : (
+                  <OrderStatusSelect currentStatus={order.status} onStatusChange={handleStatusChange(order.id)} />
+                )}
+              </div>
+            </div>
+          );
+        })}
+        {filtered.length === 0 && (
+          <div className="rounded-2xl border border-dark-border bg-dark-surface p-10 text-center text-sm text-muted">Nenhum pedido encontrado.</div>
+        )}
+      </div>
+
+      {/* Computador: tabela */}
+      <div className="hidden lg:block bg-dark-surface rounded-2xl border border-dark-border overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead>

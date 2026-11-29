@@ -27,7 +27,7 @@ export const StatCard = ({
   return (
     <div
       className={[
-        "relative p-5 rounded-2xl border transition-all duration-150",
+        "relative p-3.5 sm:p-5 rounded-2xl border transition-all duration-150 overflow-hidden",
         accent
           ? "bg-accent/5 border-accent/20 hover:border-accent/40"
           : "bg-dark-surface border-dark-border hover:border-dark-border-light",
@@ -35,26 +35,26 @@ export const StatCard = ({
     >
       <div className="flex items-start justify-between gap-3">
         <div className="flex-1 min-w-0">
-          <p className="text-xs font-semibold text-muted uppercase tracking-wider truncate">
+          <p className="text-[10px] sm:text-xs font-semibold text-muted uppercase tracking-wider truncate">
             {title}
           </p>
           <p
             className={[
-              "text-2xl font-bold mt-1 truncate",
+              "text-lg sm:text-2xl font-bold mt-1 truncate tabular-nums",
               accent ? "text-accent" : "text-dark-text",
             ].join(" ")}
           >
             {value}
           </p>
           {subtitle && (
-            <p className="text-xs text-muted mt-1 truncate">{subtitle}</p>
+            <p className="text-[11px] sm:text-xs text-muted mt-1 truncate">{subtitle}</p>
           )}
         </div>
 
         {Icon && (
           <div
             className={[
-              "w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0",
+              "hidden sm:flex w-10 h-10 rounded-xl items-center justify-center flex-shrink-0",
               accent ? "bg-accent/10" : "bg-dark-alt",
             ].join(" ")}
           >

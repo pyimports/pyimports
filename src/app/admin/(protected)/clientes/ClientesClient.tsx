@@ -41,7 +41,7 @@ export function ClientesClient({ initialCustomers }: Props) {
       </div>
 
       {/* KPIs */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 lg:gap-4">
         <StatCard title="Total clientes" value={metrics.total_customers} icon={Users} />
         <StatCard title="Total pedidos" value={metrics.total_orders} icon={ShoppingCart} />
         <StatCard title="Receita total" value={formatCurrency(metrics.total_revenue)} icon={DollarSign} accent />
@@ -55,8 +55,33 @@ export function ClientesClient({ initialCustomers }: Props) {
         placeholder="Buscar por nome, e-mail ou telefone..."
       />
 
-      {/* Table */}
-      <div className="bg-dark-surface rounded-2xl border border-dark-border overflow-hidden">
+      {/* Celular: cartões */}
+      <div className="lg:hidden space-y-2.5">
+        {filtered.map((c) => (
+          <Link key={c.id} href={routes.admin.cliente(c.id)} className="flex items-center gap-3 p-4 rounded-2xl border border-dark-border bg-dark-surface active:bg-dark-hover">
+            <span className="w-11 h-11 rounded-full p-[2px] bg-gradient-to-br from-[#ffd84d] to-accent flex-shrink-0">
+              <span className="w-full h-full rounded-full bg-dark-bg flex items-center justify-center text-sm font-extrabold text-[#ffd84d]">{c.name.charAt(0).toUpperCase()}</span>
+            </span>
+            <div className="min-w-0 flex-1">
+              <div className="flex items-center gap-2">
+                <p className="text-sm font-semibold text-dark-text truncate">{c.name}</p>
+              </div>
+              <p className="text-[11px] text-muted truncate">{c.email}</p>
+              <div className="mt-1.5">{getCustomerBadge(c)}</div>
+            </div>
+            <div className="text-right flex-shrink-0">
+              <p className="text-sm font-extrabold text-accent tabular-nums">{formatCurrency(c.total_spent)}</p>
+              <p className="text-[11px] text-muted">{c.total_orders} pedido{c.total_orders === 1 ? "" : "s"}</p>
+            </div>
+          </Link>
+        ))}
+        {filtered.length === 0 && (
+          <div className="rounded-2xl border border-dark-border bg-dark-surface p-10 text-center text-sm text-muted">Nenhum cliente encontrado.</div>
+        )}
+      </div>
+
+      {/* Computador: tabela */}
+      <div className="hidden lg:block bg-dark-surface rounded-2xl border border-dark-border overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead>

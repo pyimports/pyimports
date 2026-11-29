@@ -162,22 +162,66 @@ export function ProdutosClient({ initialProducts, categoryOptions }: Props) {
       </div>
 
       {categoryFilter === "" ? (
-        <p className="text-xs text-muted">
+        <p className="hidden lg:block text-xs text-muted">
           Selecione uma categoria acima para poder arrastar e reordenar os produtos.
         </p>
       ) : reorderMode ? (
-        <p className="text-xs text-muted flex items-center gap-1.5">
+        <p className="hidden lg:flex text-xs text-muted items-center gap-1.5">
           <GripVertical size={13} />
           Arraste os produtos pela linha para definir a ordem de exibição nesta categoria.
         </p>
       ) : (
-        <p className="text-xs text-muted">
+        <p className="hidden lg:block text-xs text-muted">
           Limpe a busca para poder reordenar os produtos desta categoria.
         </p>
       )}
 
-      {/* Tabela */}
-      <div className="bg-dark-surface rounded-2xl border border-dark-border overflow-hidden">
+      {/* Celular: cartões */}
+      <div className="lg:hidden space-y-2.5">
+        {filtered.map((product) => {
+          const thumb = product.media?.find((m) => m.type === "image");
+          const catLabel = categoryOptions.find((c) => c.value === product.category_id)?.label ?? "—";
+          return (
+            <div key={product.id} className={`rounded-2xl border bg-dark-surface overflow-hidden ${product.is_active ? "border-dark-border" : "border-dark-border opacity-70"}`}>
+              <Link href={routes.admin.editarProduto(product.id)} className="flex items-center gap-3 p-3.5 active:bg-dark-hover">
+                <div className="relative w-16 h-16 flex-shrink-0 bg-dark-alt rounded-xl overflow-hidden">
+                  {thumb ? (
+                    <Image src={thumb.url} alt={product.name} fill className="object-cover" unoptimized />
+                  ) : (
+                    <div className="w-full h-full flex items-center justify-center text-muted text-xs">?</div>
+                  )}
+                </div>
+                <div className="min-w-0 flex-1">
+                  <p className="text-sm font-semibold text-dark-text leading-snug line-clamp-2">{product.name}</p>
+                  <p className="text-[11px] text-muted mt-0.5 truncate">{catLabel}{product.sku ? ` · ${product.sku}` : ""}</p>
+                  <p className="text-base font-extrabold text-accent mt-1 tabular-nums">{formatCurrency(product.price_pix)}</p>
+                </div>
+              </Link>
+              <div className="flex items-center gap-4 px-3.5 py-2.5 border-t border-dark-border bg-dark-alt/40">
+                <label className="flex items-center gap-2 text-xs text-muted">
+                  <Toggle checked={product.is_active} onChange={() => handleToggle(product.id, "is_active", product.is_active)} size="sm" />
+                  Ativo
+                </label>
+                <label className="flex items-center gap-2 text-xs text-muted">
+                  <Toggle checked={product.is_featured} onChange={() => handleToggle(product.id, "is_featured", product.is_featured)} size="sm" />
+                  Destaque
+                </label>
+                <div className="ml-auto flex items-center gap-1.5">
+                  <Link href={routes.produto(product.slug)} target="_blank" aria-label="Ver no site" className="w-9 h-9 rounded-xl bg-dark-surface border border-dark-border flex items-center justify-center text-muted"><Eye size={15} /></Link>
+                  <Link href={`${routes.admin.novoProduto}?duplicate=${product.id}`} aria-label="Duplicar" className="w-9 h-9 rounded-xl bg-dark-surface border border-dark-border flex items-center justify-center text-muted"><Copy size={15} /></Link>
+                  <button type="button" onClick={() => setDeleteTarget({ id: product.id, name: product.name })} aria-label="Excluir" className="w-9 h-9 rounded-xl bg-danger/10 border border-danger/30 flex items-center justify-center text-danger"><Trash2 size={15} /></button>
+                </div>
+              </div>
+            </div>
+          );
+        })}
+        {filtered.length === 0 && (
+          <div className="rounded-2xl border border-dark-border bg-dark-surface p-10 text-center text-sm text-muted">Nenhum produto encontrado.</div>
+        )}
+      </div>
+
+      {/* Computador: tabela */}
+      <div className="hidden lg:block bg-dark-surface rounded-2xl border border-dark-border overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead>
