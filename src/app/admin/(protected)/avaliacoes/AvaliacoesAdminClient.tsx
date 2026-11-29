@@ -161,6 +161,20 @@ export function AvaliacoesAdminClient({ initialReviews, productOptions }: Props)
 
             <p className="text-sm text-dark-text leading-relaxed">{r.description}</p>
 
+            {(r.videos?.length ?? 0) > 0 && (
+              <div className="flex flex-wrap gap-2">
+                {r.videos!.map((url) => (
+                  <video key={url} src={url} controls playsInline preload="metadata" className="w-48 max-h-64 rounded-lg border border-dark-border bg-black" />
+                ))}
+              </div>
+            )}
+
+            {r.status === "pending" && !r.is_manual && (
+              <p className="text-[11px] text-muted">
+                Confira se a foto/vídeo não mostra a etiqueta da Shopee. Ao aprovar, o cliente ganha <strong className="text-warning">10 PontosZ</strong>.
+              </p>
+            )}
+
             {r.images.length > 0 && (
               <div className="flex items-center gap-2">
                 {r.images.map((url) => (

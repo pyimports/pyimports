@@ -4,6 +4,8 @@ import { revalidatePath } from "next/cache";
 import { createServiceClient } from "@/lib/supabase/server";
 import { checkAndRecordLookupAttempt } from "@/lib/order-lookup-rate-limit";
 import { resolveAccessCustomerIds, validateAccessKey } from "@/lib/customer-access";
+import { awardReviewPoints } from "@/lib/reviews/points";
+import { createUntypedServiceClient } from "@/lib/supabase/untyped";
 import { requireAdmin, requireAdminWrite } from "@/lib/auth/admin-guard";
 import { routes } from "@/lib/routes";
 import { brasiliaDateStringToUTC, brasiliaToday } from "@/lib/timezone";
@@ -204,6 +206,7 @@ function toAdminCustomerReview(row: DbCustomerReview): AdminCustomerReview {
     description: row.description,
     products: (row.products as unknown as CustomerReviewProduct[] | null) ?? [],
     images: row.images ?? [],
+    videos: (row as unknown as { videos?: string[] | null }).videos ?? [],
     status: row.status as CustomerReview["status"],
     reviewed_at: row.reviewed_at ?? undefined,
     created_at: row.created_at,
@@ -363,6 +366,9 @@ export async function approveCustomerReview(id: string): Promise<{ error: string
     .eq("id", id);
 
   if (error) return { error: error.message };
+
+  // PontosZ: +10 pro cliente (uma vez por avaliação).
+  await awardReviewPoints(createUntypedServiceClient(), id);
 
   revalidatePath(routes.admin.avaliacoes);
   revalidatePath(routes.avaliacoes);

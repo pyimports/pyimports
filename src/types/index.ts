@@ -403,6 +403,8 @@ export interface CustomerReview {
   description: string;
   products: CustomerReviewProduct[];
   images: string[];
+  // Vídeos enviados pelo cliente (Minha conta → Avaliações).
+  videos?: string[];
   status: CustomerReviewStatus;
   reviewed_at?: string;
   created_at: string;

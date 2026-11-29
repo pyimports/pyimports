@@ -3,7 +3,7 @@ import { Star, Package } from "lucide-react";
 import { Container } from "@/components/common/SectionHeader";
 import { Badge } from "@/components/common/Badge";
 import { StarRatingDisplay } from "@/components/common/StarRating";
-import { ReviewSubmitForm } from "@/components/public/ReviewSubmitForm";
+import Link from "next/link";
 import { ReviewCardImages } from "@/components/public/ReviewCardImages";
 import { getApprovedCustomerReviews } from "@/lib/db/customer-reviews";
 import { formatDateShort } from "@/lib/formatters";
@@ -92,13 +92,25 @@ export default async function AvaliacoesPage() {
 
                 <p className="text-sm text-dark-text leading-relaxed">{review.description}</p>
 
-                <ReviewCardImages images={review.images} />
+                <ReviewCardImages images={review.images} videos={review.videos} />
               </div>
             ))}
           </div>
 
-          {/* Enviar avaliação — sempre abaixo da lista, no PC e no mobile */}
-          <ReviewSubmitForm />
+          {/* Avaliar = pela Minha conta (pedido concluído) — vale PontosZ */}
+          <div className="relative overflow-hidden rounded-2xl border border-[#f2b705]/40 bg-gradient-to-br from-[#f2b705]/15 via-dark-surface to-accent/10 p-6 text-center">
+            <p className="text-3xl">😍</p>
+            <h2 className="mt-2 text-lg font-bold text-dark-text">Comprou com a gente? Conte como foi!</h2>
+            <p className="mt-1 text-sm text-muted">
+              Avalie seu pedido concluído pela sua conta e ganhe <strong className="text-[#ffd84d]">10 PontosZ</strong> por avaliação aprovada.
+            </p>
+            <Link
+              href="/minha-conta?aba=avaliacoes"
+              className="mt-4 inline-flex items-center gap-2 px-5 py-3 rounded-xl text-sm font-bold text-[#1a1200] bg-gradient-to-b from-[#ffd84d] to-[#f2b705] hover:brightness-105 transition"
+            >
+              <Star size={16} /> Avaliar minha compra
+            </Link>
+          </div>
         </div>
       </Container>
     </div>

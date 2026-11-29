@@ -8,7 +8,10 @@ import {
   LayoutDashboard, Package, UserRound, ShieldCheck, Star, LifeBuoy, LogOut, Store,
   ArrowRight, ArrowLeft, Clock, Wallet, Truck, CheckCircle2, QrCode, MessageCircle,
   Lock, Mail, Phone, Loader2, RefreshCw, KeyRound, Eye, EyeOff, Sparkles, ShoppingBag, ChevronRight,
+  Coins, Gift, PartyPopper,
 } from "lucide-react";
+import { AccountReviewForm, REVIEW_FACES } from "@/components/public/account/AccountReviewForm";
+import { getMyReviewsData, type MyReviewsData, type MyReviewableOrder } from "@/lib/actions/account-reviews";
 import { Input } from "@/components/common/Input";
 import { StatusBadge } from "@/components/common/Badge";
 import { OrderSummaryCard } from "@/components/public/OrderSummaryCard";
@@ -29,7 +32,7 @@ const NAV: { id: AccountTab; label: string; hint: string; icon: React.ElementTyp
   { id: "pedidos", label: "Meus pedidos", hint: "Pagamentos e entregas", icon: Package },
   { id: "dados", label: "Meus dados", hint: "Nome e telefone", icon: UserRound },
   { id: "seguranca", label: "Segurança", hint: "Senha de acesso", icon: ShieldCheck },
-  { id: "avaliacoes", label: "Avaliações", hint: "Conte como foi", icon: Star },
+  { id: "avaliacoes", label: "Avaliações e PontosZ", hint: "Avalie e ganhe pontos", icon: Star },
   { id: "ajuda", label: "Ajuda", hint: "Fale com a equipe", icon: LifeBuoy },
 ];
 
@@ -53,6 +56,22 @@ export function MinhaContaClient({ initialAccount, initialTab, accessKey, whatsa
   const [loadingOrders, setLoadingOrders] = useState(!!accessKey);
   const [openOrder, setOpenOrder] = useState<PublicOrderDetail | null>(null);
   const [signingOut, startSignOut] = useTransition();
+  const [reviews, setReviews] = useState<MyReviewsData | null>(null);
+  const [reviewing, setReviewing] = useState<MyReviewableOrder | null>(null);
+  const [justReviewed, setJustReviewed] = useState(false);
+
+  const loadReviews = useCallback(async () => {
+    const res = await getMyReviewsData();
+    setReviews("error" in res ? { points: 0, history: [], reviewable: [], reviews: [] } : res);
+  }, []);
+  useEffect(() => { loadReviews(); }, [loadReviews]);
+
+  const startReview = (orderId: string) => {
+    const o = reviews?.reviewable.find((r) => r.id === orderId);
+    if (!o) return;
+    go("avaliacoes");
+    setTimeout(() => setReviewing(o), 0);
+  };
 
   const loadOrders = useCallback(async () => {
     if (!accessKey) return;
@@ -70,6 +89,8 @@ export function MinhaContaClient({ initialAccount, initialTab, accessKey, whatsa
   const go = (next: AccountTab) => {
     setTab(next);
     setOpenOrder(null);
+    setReviewing(null);
+    setJustReviewed(false);
     const url = new URL(window.location.href);
     if (next === "inicio") url.searchParams.delete("aba"); else url.searchParams.set("aba", next);
     window.history.replaceState({}, "", url);
@@ -104,6 +125,10 @@ export function MinhaContaClient({ initialAccount, initialTab, accessKey, whatsa
               <p className="text-[11px] text-muted truncate">{account.email}</p>
             </div>
           </div>
+          <button type="button" onClick={() => go("avaliacoes")} className="mt-3 w-full flex items-center justify-between px-3 py-2 rounded-xl bg-dark-bg/60 border border-[#f2b705]/20 hover:border-[#f2b705]/50 transition-colors">
+            <span className="flex items-center gap-1.5 text-xs text-muted"><Coins size={14} className="text-[#ffd84d]" /> PontosZ</span>
+            <span className="text-sm font-extrabold text-[#ffd84d] tabular-nums">{reviews ? reviews.points : "…"}</span>
+          </button>
         </div>
 
         <nav className="flex-1 px-3 space-y-1 overflow-y-auto">
@@ -184,6 +209,8 @@ export function MinhaContaClient({ initialAccount, initialTab, accessKey, whatsa
               account={account}
               orders={orders}
               loading={loadingOrders}
+              reviews={reviews}
+              onReview={startReview}
               onGo={go}
               onOpenOrder={(o) => { go("pedidos"); setTimeout(() => setOpenOrder(o), 0); }}
             />
@@ -197,11 +224,23 @@ export function MinhaContaClient({ initialAccount, initialTab, accessKey, whatsa
               setOpenOrder={setOpenOrder}
               accessKey={accessKey}
               whatsappNumber={whatsappNumber}
+              reviewableIds={new Set((reviews?.reviewable ?? []).map((r) => r.id))}
+              onReview={startReview}
             />
           )}
           {tab === "dados" && <Profile account={account} onSaved={(a) => { setAccount(a); router.refresh(); }} />}
           {tab === "seguranca" && <Security />}
-          {tab === "avaliacoes" && <Reviews orders={orders} />}
+          {tab === "avaliacoes" && (
+            reviewing ? (
+              <AccountReviewForm
+                order={reviewing}
+                onBack={() => setReviewing(null)}
+                onDone={() => { setReviewing(null); setJustReviewed(true); loadReviews(); window.scrollTo({ top: 0, behavior: "smooth" }); }}
+              />
+            ) : (
+              <Reviews data={reviews} justReviewed={justReviewed} onReview={(o) => setReviewing(o)} />
+            )
+          )}
           {tab === "ajuda" && <Help whatsappNumber={whatsappNumber} whatsappMessage={whatsappMessage} />}
 
           <button type="button" onClick={signOut} className="lg:hidden mt-10 w-full flex items-center justify-center gap-2 py-3 text-sm text-muted hover:text-danger">
@@ -249,14 +288,17 @@ function StatCard({ icon: Icon, label, value, tone }: { icon: React.ElementType;
 }
 
 function Overview({
-  account, orders, loading, onGo, onOpenOrder,
+  account, orders, loading, reviews, onReview, onGo, onOpenOrder,
 }: {
   account: MyAccount;
   orders: PublicOrderDetail[] | null;
   loading: boolean;
+  reviews: MyReviewsData | null;
+  onReview: (orderId: string) => void;
   onGo: (t: AccountTab) => void;
   onOpenOrder: (o: PublicOrderDetail) => void;
 }) {
+  const toReview = reviews?.reviewable ?? [];
   const list = orders ?? [];
   const pending = list.filter((o) => o.status === "pending_payment");
   const ongoing = list.filter(isOngoing);
@@ -273,7 +315,12 @@ function Overview({
         <div className="pointer-events-none absolute -bottom-24 -left-10 w-64 h-64 rounded-full bg-accent/20 blur-3xl" />
         <div className="relative flex flex-col sm:flex-row sm:items-center justify-between gap-5">
           <div>
-            <p className="flex items-center gap-1.5 text-xs font-semibold text-[#ffd84d]"><Sparkles size={14} /> Cliente Zelman Imports</p>
+            <div className="flex items-center gap-2 flex-wrap">
+              <p className="flex items-center gap-1.5 text-xs font-semibold text-[#ffd84d]"><Sparkles size={14} /> Cliente Zelman Imports</p>
+              <button type="button" onClick={() => onGo("avaliacoes")} className="flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#f2b705]/15 border border-[#f2b705]/40 text-[11px] font-bold text-[#ffd84d] hover:bg-[#f2b705]/25 transition-colors">
+                <Coins size={12} /> {reviews ? reviews.points : "…"} PontosZ
+              </button>
+            </div>
             <h2 className="mt-2 text-2xl sm:text-3xl font-extrabold text-dark-text">{greeting}, {account.firstName}!</h2>
             <p className="mt-1 text-sm text-muted max-w-md">
               Aqui você acompanha seus pedidos, paga o que estiver pendente e cuida dos dados da sua conta.
@@ -309,6 +356,26 @@ function Overview({
             <Link href={`/pagamento/${pending[0].id}?method=${pending[0].payment_method}`} className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-sm font-bold text-[#1a1200] bg-gradient-to-b from-[#ffd84d] to-[#f2b705] hover:brightness-105 transition">
               Pagar agora <ArrowRight size={15} />
             </Link>
+          </div>
+        </Card>
+      )}
+
+      {/* Pedido concluído pra avaliar */}
+      {toReview.length > 0 && (
+        <Card className="p-5 border-[#f2b705]/40 bg-gradient-to-r from-[#f2b705]/10 to-transparent">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="flex items-start gap-3">
+              <span className="w-10 h-10 rounded-xl bg-[#f2b705]/15 text-[#ffd84d] flex items-center justify-center flex-shrink-0 text-xl">😍</span>
+              <div>
+                <p className="text-sm font-bold text-dark-text">
+                  {toReview.length === 1 ? `Seu pedido #${toReview[0].order_number} foi concluído!` : `${toReview.length} pedidos concluídos pra avaliar`}
+                </p>
+                <p className="text-xs text-muted mt-0.5">Conte como foi e ganhe <strong className="text-[#ffd84d]">10 PontosZ</strong> por avaliação aprovada.</p>
+              </div>
+            </div>
+            <button type="button" onClick={() => onReview(toReview[0].id)} className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-sm font-bold text-[#1a1200] bg-gradient-to-b from-[#ffd84d] to-[#f2b705] hover:brightness-105 transition">
+              <Star size={15} /> Avaliar agora
+            </button>
           </div>
         </Card>
       )}
@@ -402,8 +469,10 @@ function EmptyOrders() {
 }
 
 function Orders({
-  orders, loading, onReload, openOrder, setOpenOrder, accessKey, whatsappNumber,
+  orders, loading, onReload, openOrder, setOpenOrder, accessKey, whatsappNumber, reviewableIds, onReview,
 }: {
+  reviewableIds: Set<string>;
+  onReview: (orderId: string) => void;
   orders: PublicOrderDetail[] | null;
   loading: boolean;
   onReload: () => void;
@@ -497,7 +566,15 @@ function Orders({
                 </div>
               </Card>
             ) : (
-              <OrderSummaryCard key={o.id} order={o} onSelect={() => setOpenOrder(o)} />
+              <div key={o.id} className="space-y-2">
+                <OrderSummaryCard order={o} onSelect={() => setOpenOrder(o)} />
+                {reviewableIds.has(o.id) && (
+                  <button type="button" onClick={() => onReview(o.id)} className="w-full flex items-center justify-between gap-3 px-4 py-3 rounded-xl border border-[#f2b705]/40 bg-[#f2b705]/10 hover:bg-[#f2b705]/15 transition-colors">
+                    <span className="flex items-center gap-2 text-sm font-semibold text-[#ffd84d]"><Star size={15} /> Avaliar este pedido</span>
+                    <span className="text-xs text-muted">+10 PontosZ</span>
+                  </button>
+                )}
+              </div>
             )
           )}
         </div>
@@ -601,28 +678,134 @@ function Security() {
   );
 }
 
-function Reviews({ orders }: { orders: PublicOrderDetail[] | null }) {
-  const paid = (orders ?? []).filter((o) => o.payment_status === "confirmed").length;
+function Reviews({
+  data, justReviewed, onReview,
+}: {
+  data: MyReviewsData | null;
+  justReviewed: boolean;
+  onReview: (o: MyReviewableOrder) => void;
+}) {
+  if (!data) {
+    return <Card className="p-10 flex items-center justify-center gap-2 text-sm text-muted"><Loader2 size={16} className="animate-spin" /> Carregando...</Card>;
+  }
+  const statusLabel = { pending: "Em análise", approved: "Aprovada", rejected: "Não aprovada" } as const;
+  const statusClass = {
+    pending: "bg-warning/10 text-warning border-warning/30",
+    approved: "bg-success/10 text-success border-success/30",
+    rejected: "bg-danger/10 text-danger border-danger/30",
+  } as const;
+
   return (
-    <Card className="relative overflow-hidden p-6 sm:p-8 max-w-3xl">
-      <div className="pointer-events-none absolute -top-16 -right-10 w-56 h-56 rounded-full bg-[#f2b705]/15 blur-3xl" />
-      <div className="relative flex items-center gap-1 text-[#ffd84d]">
-        {Array.from({ length: 5 }).map((_, i) => <Star key={i} size={20} fill="currentColor" />)}
+    <div className="space-y-6 max-w-4xl">
+      {justReviewed && (
+        <Card className="p-5 border-success/40 bg-success/10 flex items-start gap-3">
+          <PartyPopper size={22} className="text-success flex-shrink-0" />
+          <div>
+            <p className="text-sm font-bold text-dark-text">Avaliação enviada! Obrigado ✨</p>
+            <p className="text-xs text-muted mt-0.5">Nossa equipe vai conferir. Assim que for aprovada, você ganha 10 PontosZ.</p>
+          </div>
+        </Card>
+      )}
+
+      {/* PontosZ */}
+      <div className="relative overflow-hidden rounded-3xl border border-[#f2b705]/40 bg-gradient-to-br from-[#f2b705]/20 via-dark-surface to-accent/15 p-6 sm:p-8">
+        <div className="pointer-events-none absolute -top-20 -right-16 w-64 h-64 rounded-full bg-[#f2b705]/20 blur-3xl" />
+        <div className="relative flex flex-col sm:flex-row sm:items-center justify-between gap-5">
+          <div>
+            <p className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-[0.18em] text-[#ffd84d]"><Coins size={14} /> Seus PontosZ</p>
+            <p className="mt-2 text-5xl font-black text-dark-text tabular-nums">{data.points}</p>
+            <p className="mt-2 text-sm text-muted max-w-md">
+              Cada avaliação aprovada vale <strong className="text-[#ffd84d]">10 PontosZ</strong>. Em breve você vai poder trocar por descontos e brindes.
+            </p>
+          </div>
+          <span className="self-start sm:self-auto w-20 h-20 rounded-2xl bg-gradient-to-br from-[#ffd84d] to-[#f2b705] flex items-center justify-center shadow-[0_14px_40px_-12px_rgba(242,183,5,0.8)]">
+            <Gift size={36} className="text-[#1a1200]" />
+          </span>
+        </div>
       </div>
-      <h3 className="relative mt-4 text-xl font-extrabold text-dark-text">Conte como foi sua experiência</h3>
-      <p className="relative mt-2 text-sm text-muted max-w-lg">
-        Sua avaliação ajuda outros clientes e ajuda a gente a melhorar sempre.
-        {paid > 0 ? ` Você tem ${paid} pedido${paid > 1 ? "s" : ""} pago${paid > 1 ? "s" : ""} que pode avaliar.` : " Assim que um pedido seu for pago, você pode avaliar."}
-      </p>
-      <div className="relative mt-6 flex flex-wrap gap-3">
-        <Link href="/avaliacoes" className="inline-flex items-center gap-2 px-5 py-3 rounded-xl text-sm font-bold text-[#1a1200] bg-gradient-to-b from-[#ffd84d] to-[#f2b705] hover:brightness-105 transition">
-          <Star size={16} /> Avaliar minha compra
-        </Link>
-        <Link href="/avaliacoes" className="inline-flex items-center gap-2 px-5 py-3 rounded-xl text-sm font-semibold text-dark-text border border-dark-border hover:border-accent/40 transition">
-          Ver avaliações de clientes
-        </Link>
-      </div>
-    </Card>
+
+      {/* Pedidos pra avaliar */}
+      <Card className="p-6">
+        <h3 className="text-sm font-bold text-dark-text">Pedidos para avaliar</h3>
+        <p className="text-xs text-muted mt-0.5">Aparecem aqui assim que o pedido é concluído.</p>
+        {data.reviewable.length === 0 ? (
+          <p className="mt-5 text-sm text-muted">Nenhum pedido esperando avaliação agora.</p>
+        ) : (
+          <div className="mt-4 space-y-2">
+            {data.reviewable.map((o) => (
+              <div key={o.id} className="flex items-center gap-3 p-3 rounded-xl bg-dark-alt border border-dark-border">
+                {o.items[0]?.image ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={o.items[0].image} alt="" className="w-12 h-12 rounded-lg object-cover flex-shrink-0" />
+                ) : (
+                  <span className="w-12 h-12 rounded-lg bg-dark-surface flex items-center justify-center flex-shrink-0"><Package size={18} className="text-muted" /></span>
+                )}
+                <div className="min-w-0 flex-1">
+                  <p className="font-mono text-sm font-bold text-dark-text">#{o.order_number}</p>
+                  <p className="text-xs text-muted truncate">{o.items.map((i) => `${i.quantity}x ${i.name}`).join(" · ")}</p>
+                </div>
+                <button type="button" onClick={() => onReview(o)} className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold text-[#1a1200] bg-gradient-to-b from-[#ffd84d] to-[#f2b705] hover:brightness-105 transition flex-shrink-0">
+                  <Star size={13} /> Avaliar
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
+      </Card>
+
+      {/* Minhas avaliações */}
+      <Card className="p-6">
+        <h3 className="text-sm font-bold text-dark-text">Minhas avaliações</h3>
+        {data.reviews.length === 0 ? (
+          <p className="mt-4 text-sm text-muted">Você ainda não enviou avaliações.</p>
+        ) : (
+          <div className="mt-4 space-y-3">
+            {data.reviews.map((r) => {
+              const f = REVIEW_FACES.find((x) => x.rating === Math.round(r.rating));
+              return (
+                <div key={r.id} className="p-4 rounded-xl bg-dark-alt border border-dark-border">
+                  <div className="flex items-center justify-between gap-3 flex-wrap">
+                    <div className="flex items-center gap-2">
+                      <span className="text-2xl">{f?.emoji}</span>
+                      <div>
+                        <p className="text-sm font-semibold text-dark-text">{f?.label} · <span className="font-mono">#{r.order_number}</span></p>
+                        <p className="text-[11px] text-muted">{formatDateTime(r.created_at).replace(",", " às")}</p>
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      {r.points_awarded && <span className="flex items-center gap-1 text-[11px] font-bold text-[#ffd84d]"><Coins size={12} /> +10</span>}
+                      <span className={`px-2 py-0.5 rounded-full border text-[11px] font-semibold ${statusClass[r.status]}`}>{statusLabel[r.status]}</span>
+                    </div>
+                  </div>
+                  <p className="mt-2 text-sm text-dark-text/90 leading-relaxed line-clamp-3">{r.description}</p>
+                  {(r.images.length > 0 || r.videos.length > 0) && (
+                    <p className="mt-2 text-[11px] text-muted">{r.images.length} foto(s) · {r.videos.length} vídeo(s)</p>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </Card>
+
+      {/* Extrato */}
+      {data.history.length > 0 && (
+        <Card className="p-6">
+          <h3 className="text-sm font-bold text-dark-text">Extrato de PontosZ</h3>
+          <div className="mt-3 divide-y divide-dark-border">
+            {data.history.map((h) => (
+              <div key={h.id} className="flex items-center justify-between py-2.5 text-sm">
+                <div>
+                  <p className="text-dark-text">{h.reason}</p>
+                  <p className="text-[11px] text-muted">{formatDateTime(h.created_at).replace(",", " às")}</p>
+                </div>
+                <span className={`font-bold tabular-nums ${h.points >= 0 ? "text-[#ffd84d]" : "text-danger"}`}>{h.points >= 0 ? "+" : ""}{h.points}</span>
+              </div>
+            ))}
+          </div>
+        </Card>
+      )}
+    </div>
   );
 }
 

@@ -24,6 +24,7 @@ function toCustomerReview(row: DbCustomerReview): CustomerReview {
     description: row.description,
     products: (row.products as unknown as CustomerReviewProduct[] | null) ?? [],
     images: row.images ?? [],
+    videos: (row as unknown as { videos?: string[] | null }).videos ?? [],
     status: row.status as CustomerReview["status"],
     reviewed_at: row.reviewed_at ?? undefined,
     created_at: row.created_at,
