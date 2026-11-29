@@ -2,7 +2,15 @@
 
 import { createServiceClient } from "@/lib/supabase/server";
 import { checkAndRecordLookupAttempt } from "@/lib/order-lookup-rate-limit";
-import { resolveAccessCustomerIds, validateAccessKey } from "@/lib/customer-access";
+import { encodeAccessKey, resolveAccessCustomerIds, validateAccessKey } from "@/lib/customer-access";
+import { getMyAccount } from "@/lib/actions/customer-auth";
+
+// Acompanhar Pedido exige login (e-mail + senha): só aceita a chave da conta logada.
+async function isMyAccessKey(accessKey: string): Promise<boolean> {
+  const account = await getMyAccount();
+  if (!account?.phone) return false;
+  return encodeAccessKey(account.email, account.phone) === accessKey;
+}
 import { maskPhoneDisplay, maskEmailDisplay } from "@/lib/mask";
 import { maybeReleaseShippingLink, maybeAutoCompleteOrder, nextReleaseWindowStart } from "@/lib/orders/shipping-link";
 import type { OrderStatus, PaymentStatus, PaymentMethod, OrderStatusHistory } from "@/types";
@@ -191,6 +199,7 @@ function toPublicOrderDetail(row: OrderPublicRow, shippingLinkEta: string | null
 }
 
 export async function lookupOrdersByCpf(accessKey: string): Promise<OrderListLookupResult> {
+  if (!(await isMyAccessKey(accessKey))) return { error: "Entre na sua conta para ver seus pedidos." };
   const { allowed } = await checkAndRecordLookupAttempt();
   if (!allowed) return { error: RATE_LIMIT_MESSAGE };
 
@@ -203,6 +212,7 @@ export async function lookupOrdersByCpf(accessKey: string): Promise<OrderListLoo
 // aleatórios (enumeração), não pra atrapalhar quem já está vendo o próprio
 // pedido e só quer a tela atualizando sozinha.
 export async function refreshOrdersByCpf(accessKey: string): Promise<OrderListLookupResult> {
+  if (!(await isMyAccessKey(accessKey))) return { error: "Entre na sua conta para ver seus pedidos." };
   return performOrderLookup(accessKey);
 }
 

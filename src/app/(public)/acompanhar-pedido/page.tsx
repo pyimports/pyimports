@@ -18,6 +18,7 @@ export default async function AcompanharPedidoPage() {
   return (
     <AcompanharPedidoClient
       accountKey={accountKey}
+      loggedIn={!!account}
       whatsappNumber={settings.whatsapp_number}
       whatsappMessage={settings.whatsapp_default_message}
     />

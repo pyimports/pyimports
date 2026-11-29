@@ -1,11 +1,8 @@
 "use client";
 
 import React, { useState, useEffect, useCallback } from "react";
-import { Search, Package, ArrowLeft, ChevronDown, Mail, Phone, LogOut } from "lucide-react";
+import { Package, ArrowLeft, ChevronDown, LogOut } from "lucide-react";
 import { Container } from "@/components/common/SectionHeader";
-import { Button } from "@/components/common/Button";
-import { Input } from "@/components/common/Input";
-import { Toggle } from "@/components/common/Toggle";
 import { EmptyState } from "@/components/common/EmptyState";
 import { OrderDetailView } from "@/components/public/OrderDetailView";
 import { OrderSummaryCard } from "@/components/public/OrderSummaryCard";
@@ -13,6 +10,9 @@ import { maskPhone } from "@/lib/utils";
 import { decodeAccessKey, encodeAccessKey, validateAccessKey } from "@/lib/customer-access";
 import { generateStoreWhatsAppLink } from "@/lib/whatsapp";
 import { lookupOrdersByCpf, refreshOrdersByCpf, type PublicOrderDetail } from "@/lib/actions/order-lookup";
+import { LoginForm } from "@/components/public/account/LoginForm";
+import { signOutCustomer } from "@/lib/actions/customer-auth";
+import { useRouter } from "next/navigation";
 
 type SearchResult =
   | { kind: "single"; order: PublicOrderDetail }
@@ -21,6 +21,8 @@ type SearchResult =
 interface Props {
   // Conta logada na loja ("email|telefone") — busca automática.
   accountKey?: string | null;
+  // Acompanhar pedido exige login (e-mail + senha).
+  loggedIn?: boolean;
   whatsappNumber: string;
   whatsappMessage?: string;
 }
@@ -32,30 +34,6 @@ interface Props {
 const SAVED_CPF_KEY = "zelman_order_access";
 const SAVED_CPF_DAYS = 30;
 
-function readSavedCpf(): string | null {
-  try {
-    const raw = window.localStorage.getItem(SAVED_CPF_KEY);
-    if (!raw) return null;
-    const parsed = JSON.parse(raw) as { cpf: string; savedAt: number };
-    const expired = Date.now() - parsed.savedAt > SAVED_CPF_DAYS * 24 * 60 * 60 * 1000;
-    if (expired) {
-      window.localStorage.removeItem(SAVED_CPF_KEY);
-      return null;
-    }
-    return parsed.cpf;
-  } catch {
-    return null;
-  }
-}
-
-function writeSavedCpf(cpf: string) {
-  try {
-    window.localStorage.setItem(SAVED_CPF_KEY, JSON.stringify({ cpf, savedAt: Date.now() }));
-  } catch {
-    // localStorage indisponível (modo privado etc.) — só não salva, sem crash
-  }
-}
-
 function clearSavedCpf() {
   try {
     window.localStorage.removeItem(SAVED_CPF_KEY);
@@ -64,12 +42,12 @@ function clearSavedCpf() {
   }
 }
 
-export default function AcompanharPedidoClient({ accountKey, whatsappNumber, whatsappMessage }: Props) {
+export default function AcompanharPedidoClient({ accountKey, loggedIn, whatsappNumber, whatsappMessage }: Props) {
+  const router = useRouter();
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
   // Chave de acesso "email|telefone" (ver lib/customer-access.ts).
   const cpf = encodeAccessKey(email, phone);
-  const [keepSaved, setKeepSaved] = useState(true);
   const [loading, setLoading] = useState(false);
   const [initializing, setInitializing] = useState(true);
   const [formError, setFormError] = useState("");
@@ -114,18 +92,16 @@ export default function AcompanharPedidoClient({ accountKey, whatsappNumber, wha
         return;
       }
       setResult(visibleOrders.length === 1 ? { kind: "single", order: visibleOrders[0] } : { kind: "list", orders: visibleOrders });
-      if (keepSaved) writeSavedCpf(cpfToUse);
-      else clearSavedCpf();
     } finally {
       setLoading(false);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [cpf, keepSaved]);
+  }, [cpf]);
 
   // Ao carregar a página, tenta reaproveitar o CPF salvo neste dispositivo
   // (se ainda válido) e já busca os pedidos direto, sem o cliente digitar nada.
   useEffect(() => {
-    const saved = accountKey ?? readSavedCpf();
+    const saved = accountKey ?? null;
     if (saved) {
       const d = decodeAccessKey(saved);
       setEmail(d.email);
@@ -182,11 +158,13 @@ export default function AcompanharPedidoClient({ accountKey, whatsappNumber, wha
     };
   }, [result, refreshQuietly]);
 
-  const handleLogout = () => {
+  const handleLogout = async () => {
     clearSavedCpf();
     setEmail("");
     setPhone("");
     resetSearchState();
+    await signOutCustomer();
+    router.refresh();
   };
 
   const showingDetail = result?.kind === "single" ? result.order : viewingOrder;
@@ -201,7 +179,7 @@ export default function AcompanharPedidoClient({ accountKey, whatsappNumber, wha
               <Package size={28} className="text-accent" />
             </div>
             <h1 className="text-2xl font-bold text-dark-text mb-2">Acompanhar pedido</h1>
-            <p className="text-muted">Sem login, sem senha. Informe o e-mail e o telefone usados na compra pra ver seus pedidos.</p>
+            <p className="text-muted">Entre com o e-mail e a senha da sua conta pra ver seus pedidos.</p>
           </div>
         ) : (
           <div className="flex items-center justify-between gap-4 mb-8 flex-wrap">
@@ -219,7 +197,7 @@ export default function AcompanharPedidoClient({ accountKey, whatsappNumber, wha
               className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-dark-alt border border-dark-border text-xs font-medium text-dark-text hover:border-accent/40 transition-colors flex-shrink-0"
             >
               <LogOut size={14} />
-              Sair deste dispositivo
+              Sair da conta
             </button>
           </div>
         )}
@@ -231,41 +209,9 @@ export default function AcompanharPedidoClient({ accountKey, whatsappNumber, wha
         )}
 
         {/* Esconde a busca quando já está vendo o detalhe de um pedido vindo de uma lista */}
-        {!initializing && !showingDetail && !result && (
-          <div className="bg-dark-surface rounded-2xl border border-dark-border p-6 space-y-4 mb-8">
-            <Input
-              label="E-mail"
-              type="email"
-              placeholder="seu@email.com"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              leftIcon={<Mail size={15} />}
-              onKeyDown={(e) => e.key === "Enter" && handleSearch()}
-            />
-            <Input
-              label="Telefone / WhatsApp"
-              placeholder="(00) 00000-0000"
-              value={phone}
-              onChange={(e) => setPhone(maskPhone(e.target.value))}
-              maxLength={15}
-              leftIcon={<Phone size={15} />}
-              onKeyDown={(e) => e.key === "Enter" && handleSearch()}
-            />
-
-            <Toggle
-              checked={keepSaved}
-              onChange={setKeepSaved}
-              label="Manter acesso salvo neste dispositivo por 30 dias"
-              description="Assim você não precisa digitar seus dados toda vez que visitar esta página neste navegador."
-            />
-
-            {formError && (
-              <p className="text-sm text-danger bg-danger/10 border border-danger/20 rounded-xl px-3 py-2">{formError}</p>
-            )}
-
-            <Button variant="accent" fullWidth onClick={() => handleSearch()} isLoading={loading} leftIcon={<Search size={16} />}>
-              Buscar meus pedidos
-            </Button>
+        {!initializing && !loggedIn && (
+          <div className="bg-dark-surface rounded-2xl border border-dark-border p-6 mb-8">
+            <LoginForm next="/acompanhar-pedido" onSuccess={() => router.refresh()} />
           </div>
         )}
 
