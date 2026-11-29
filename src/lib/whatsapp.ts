@@ -125,6 +125,7 @@ export interface CardOrderMessageItem {
 export function buildCardOrderMessage(params: {
   orderNumber?: string;
   customerName?: string;
+  customerEmail?: string;
   items: CardOrderMessageItem[];
   installments: number;
   total: number;
@@ -138,7 +139,8 @@ export function buildCardOrderMessage(params: {
   lines.push("");
   if (params.orderNumber) lines.push(`🧾 *Pedido:* #${params.orderNumber}`);
   if (params.customerName?.trim()) lines.push(`👤 *Nome:* ${params.customerName.trim()}`);
-  if (params.orderNumber || params.customerName?.trim()) lines.push("");
+  if (params.customerEmail?.trim()) lines.push(`📧 *E-mail:* ${params.customerEmail.trim()}`);
+  if (params.orderNumber || params.customerName?.trim() || params.customerEmail?.trim()) lines.push("");
   lines.push("🛒 *Produtos:*");
   for (const item of params.items) {
     lines.push(`• ${item.quantity}x ${item.name}${item.detail ? ` (${item.detail})` : ""}`);

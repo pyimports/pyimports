@@ -46,6 +46,7 @@ export default async function PagamentoPage({
     const message = buildCardOrderMessage({
       orderNumber: order.order_number,
       customerName: order.customer_name,
+      customerEmail: order.customer_email,
       items: (order.items ?? []).map((i) => ({
         name: i.product_name,
         quantity: i.quantity,

@@ -126,6 +126,7 @@ export default function CheckoutPage() {
       const message = buildCardOrderMessage({
         orderNumber: result.orderNumber,
         customerName: name,
+        customerEmail: email,
         items: messageItems,
         installments,
         total: result.total,
@@ -302,25 +303,6 @@ export default function CheckoutPage() {
                     ))}
                   </div>
 
-                  {/* Prévia da mensagem — balão no estilo WhatsApp */}
-                  <div>
-                    <p className="text-sm font-semibold text-dark-text mb-2.5">Mensagem que vai pra vendedora</p>
-                    <div className="rounded-2xl p-4 bg-[#0b141a] border border-dark-border">
-                      <div className="ml-auto max-w-[92%] sm:max-w-[80%] rounded-2xl rounded-tr-sm bg-[#005c4b] px-3.5 py-2.5 shadow-md">
-                        <p className="whitespace-pre-wrap break-words text-[13px] leading-relaxed text-[#e9edef]">
-                          {buildCardOrderMessage({
-                            orderNumber: "ZI·····",
-                            customerName: name,
-                            items: messageItems,
-                            installments,
-                            total,
-                          }).replace(/\*/g, "")}
-                        </p>
-                        <p className="text-right text-[10px] text-[#e9edef]/60 mt-1">✓✓</p>
-                      </div>
-                    </div>
-                    <p className="text-[11px] text-muted mt-2">O número do pedido entra automaticamente ao finalizar.</p>
-                  </div>
                 </div>
               )}
             </div>
