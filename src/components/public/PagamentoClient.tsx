@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { QRCodeSVG } from "qrcode.react";
 import {
   Copy, CheckCircle2, MessageCircle, Loader2, ImagePlus, FileText, X,
-  Upload, Clock, AlertCircle, ShieldCheck, CreditCard, XCircle,
+  Upload, Clock, AlertCircle, ShieldCheck, CreditCard, XCircle, Receipt, ClipboardPaste,
 } from "lucide-react";
 import { CheckoutSteps } from "@/components/public/CheckoutSteps";
 import { Container } from "@/components/common/SectionHeader";
@@ -106,6 +106,16 @@ function PixPayment({
   const [sending, setSending] = useState(false);
   const [sendError, setSendError] = useState("");
   const inputs = useRef<(HTMLInputElement | null)[]>([]);
+  // A parte do comprovante só abre quando o cliente clica em "Já paguei".
+  // Se o comprovante anterior foi recusado, já abre direto.
+  const [showProof, setShowProof] = useState(initialStatus === "rejected");
+  const proofRef = useRef<HTMLDivElement | null>(null);
+  const [pasteHint, setPasteHint] = useState("");
+
+  const openProof = () => {
+    setShowProof(true);
+    setTimeout(() => proofRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 60);
+  };
 
   // Atualiza sozinho: em análise → aprovado (vai pra confirmação) / recusado.
   useEffect(() => {
@@ -158,6 +168,48 @@ function PixPayment({
       next[index] = { file, preview: file.type.startsWith("image/") ? URL.createObjectURL(file) : null };
       return next;
     });
+  };
+
+  // Coloca o arquivo no primeiro quadrado livre (usado ao colar um print).
+  const addToFreeSlot = (file: File) => {
+    const free = slots.findIndex((s) => !s);
+    if (free === -1) { setSendError("Os 2 quadrados já estão ocupados — remova um pra colar outro."); return; }
+    pickFile(free, file);
+  };
+
+  // Ctrl+V / colar no celular: pega a imagem copiada (print) direto.
+  useEffect(() => {
+    if (!showProof || status === "submitted") return;
+    const onPaste = (e: ClipboardEvent) => {
+      const item = Array.from(e.clipboardData?.items ?? []).find((i) => i.kind === "file");
+      const file = item?.getAsFile();
+      if (!file) return;
+      e.preventDefault();
+      const named = new File([file], file.name && file.name !== "image.png" ? file.name : `print-${Date.now()}.png`, { type: file.type });
+      addToFreeSlot(named);
+    };
+    window.addEventListener("paste", onPaste);
+    return () => window.removeEventListener("paste", onPaste);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [showProof, status, slots]);
+
+  const pasteFromClipboard = async () => {
+    setSendError("");
+    setPasteHint("");
+    try {
+      const items = await navigator.clipboard.read();
+      for (const item of items) {
+        const type = item.types.find((t) => t.startsWith("image/"));
+        if (type) {
+          const blob = await item.getType(type);
+          addToFreeSlot(new File([blob], `print-${Date.now()}.${type.split("/")[1] || "png"}`, { type }));
+          return;
+        }
+      }
+      setPasteHint("Não achamos imagem copiada. Tire o print, copie e toque em colar de novo — ou use “Anexar arquivo”.");
+    } catch {
+      setPasteHint("Seu navegador não deixou colar por aqui. Use Ctrl+V nesta página ou “Anexar arquivo”.");
+    }
   };
 
   const removeFile = (index: number) => {
@@ -331,13 +383,44 @@ function PixPayment({
               </div>
             )}
 
-            {/* ── 2. Comprovante ── */}
-            <div className="p-6 sm:p-8 bg-dark-surface rounded-3xl border border-dark-border mb-6 space-y-5">
+            {/* ── 2. Comprovante — só depois do "Já paguei" ── */}
+            {!showProof ? (
+              <div className="mb-6">
+                <Button variant="accent" fullWidth size="lg" onClick={openProof} leftIcon={<Receipt size={18} />}>
+                  Já paguei — enviar comprovante
+                </Button>
+                <p className="text-xs text-muted text-center mt-2">Pagou o Pix? Toque aqui pra mandar o comprovante.</p>
+              </div>
+            ) : (
+            <div ref={proofRef} className="p-6 sm:p-8 bg-dark-surface rounded-3xl border border-dark-border mb-6 space-y-5 scroll-mt-24 animate-fade-in">
               <StepTitle n={2} title="Envie o comprovante" />
               <p className="text-sm text-muted -mt-2">
-                Depois de pagar, anexe o <span className="text-dark-text font-medium">print da tela</span> ou o{" "}
-                <span className="text-dark-text font-medium">PDF do comprovante</span>. Pode enviar até 2 arquivos.
+                <span className="text-dark-text font-medium">Cole o print</span> do pagamento ou{" "}
+                <span className="text-dark-text font-medium">anexe o arquivo</span> (foto ou PDF). Pode enviar até 2.
               </p>
+
+              <div className="grid grid-cols-2 gap-3">
+                <button
+                  type="button"
+                  onClick={pasteFromClipboard}
+                  disabled={sending}
+                  className="flex items-center justify-center gap-2 h-12 rounded-xl border border-accent/40 bg-accent/10 text-accent text-sm font-semibold hover:bg-accent/15 transition-colors"
+                >
+                  <ClipboardPaste size={17} /> Colar print
+                </button>
+                <button
+                  type="button"
+                  onClick={() => { const free = slots.findIndex((s) => !s); inputs.current[free === -1 ? 0 : free]?.click(); }}
+                  disabled={sending}
+                  className="flex items-center justify-center gap-2 h-12 rounded-xl border border-dark-border bg-dark-alt text-dark-text text-sm font-semibold hover:border-accent/40 transition-colors"
+                >
+                  <Upload size={17} /> Anexar arquivo
+                </button>
+              </div>
+              <p className="text-[11px] text-muted -mt-2 text-center">
+                No computador também dá pra colar com <span className="font-semibold text-dark-text">Ctrl+V</span> aqui na página.
+              </p>
+              {pasteHint && <p className="text-xs text-warning text-center -mt-1">{pasteHint}</p>}
 
               <div className="grid grid-cols-2 gap-3">
                 {slots.map((slot, i) => (
@@ -413,9 +496,10 @@ function PixPayment({
                 {sending ? "Enviando..." : "Enviar comprovante"}
               </Button>
               {chosen.length === 0 && (
-                <p className="text-xs text-muted text-center -mt-2">Anexe pelo menos um arquivo pra liberar o envio</p>
+                <p className="text-xs text-muted text-center -mt-2">Cole ou anexe pelo menos um comprovante pra liberar o envio</p>
               )}
             </div>
+            )}
           </>
         )}
 
