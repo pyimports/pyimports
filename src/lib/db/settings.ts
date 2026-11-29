@@ -57,12 +57,23 @@ export interface BannerCarouselSettings {
   autoplay: boolean;
   intervalSeconds: number;
   transition: "slide" | "fade";
+  speed: BannerTransitionSpeed;
 }
+
+export type BannerTransitionSpeed = "fast" | "smooth" | "very_smooth";
+
+// Duração do movimento (deslizar/esmaecer) de cada velocidade, em ms.
+export const BANNER_SPEED_MS: Record<BannerTransitionSpeed, number> = {
+  fast: 450,
+  smooth: 900,
+  very_smooth: 1500,
+};
 
 export const DEFAULT_CAROUSEL_SETTINGS: BannerCarouselSettings = {
   autoplay: true,
   intervalSeconds: 5,
   transition: "slide",
+  speed: "smooth",
 };
 
 // Carrossel dos banners da home (Admin → Banners). Colunas da migração 048.
@@ -71,7 +82,7 @@ export const getBannerCarouselSettings = cache(async (): Promise<BannerCarouselS
     const supabase = await createClient();
     const { data, error } = await supabase
       .from("store_settings_public")
-      .select("banner_autoplay, banner_interval_seconds, banner_transition" as "store_name")
+      .select("banner_autoplay, banner_interval_seconds, banner_transition, banner_transition_speed" as "store_name")
       .eq("lock", true)
       .single();
     if (error || !data) return DEFAULT_CAROUSEL_SETTINGS;
@@ -79,11 +90,16 @@ export const getBannerCarouselSettings = cache(async (): Promise<BannerCarouselS
       banner_autoplay: boolean | null;
       banner_interval_seconds: number | null;
       banner_transition: string | null;
+      banner_transition_speed: string | null;
     };
     return {
       autoplay: row.banner_autoplay ?? true,
       intervalSeconds: Math.min(30, Math.max(2, Number(row.banner_interval_seconds ?? 5))),
       transition: row.banner_transition === "fade" ? "fade" : "slide",
+      speed:
+        row.banner_transition_speed === "fast" || row.banner_transition_speed === "very_smooth"
+          ? row.banner_transition_speed
+          : "smooth",
     };
   } catch {
     return DEFAULT_CAROUSEL_SETTINGS;

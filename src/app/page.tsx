@@ -15,7 +15,7 @@ import { getFeaturedProducts, getProductsByCategoryIds as dbGetProductsByCategor
 import { routes } from "@/lib/routes";
 import { getActiveAnnouncements } from "@/lib/db/announcements";
 import { getActiveBanners } from "@/lib/db/banners";
-import { getBannerCarouselSettings, getPublicStoreSettings, isMaintenanceModeActive } from "@/lib/db/settings";
+import { BANNER_SPEED_MS, getBannerCarouselSettings, getPublicStoreSettings, isMaintenanceModeActive } from "@/lib/db/settings";
 import { generateStoreWhatsAppLink } from "@/lib/whatsapp";
 import { mockCategories } from "@/data/mock-categories";
 import { getProductsByCategoryIds as mockGetProductsByCategoryIds } from "@/data/mock-products";
@@ -86,6 +86,7 @@ export default async function HomePage() {
               autoplay={carousel.autoplay}
               intervalSeconds={carousel.intervalSeconds}
               transition={carousel.transition}
+              transitionMs={BANNER_SPEED_MS[carousel.speed]}
             />
           </div>
         )}

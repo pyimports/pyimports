@@ -10,17 +10,20 @@ interface HeroBannerCarouselProps {
   autoplay?: boolean;
   intervalSeconds?: number;
   transition?: "slide" | "fade";
+  // Duração do movimento: rápido 450 · suave 900 · bem suave 1500 (ms).
+  transitionMs?: number;
 }
 
 const SWIPE_THRESHOLD = 50;
-const SLIDE_MS = 700;
 
 export const HeroBannerCarousel = ({
   banners,
   autoplay = true,
   intervalSeconds = 5,
   transition = "slide",
+  transitionMs = 900,
 }: HeroBannerCarouselProps) => {
+  const SLIDE_MS = Math.min(3000, Math.max(200, transitionMs));
   const total = banners.length;
   const isSlide = transition === "slide" && total > 1;
 
@@ -60,7 +63,7 @@ export const HeroBannerCarousel = ({
       setIndex(0);
     }, SLIDE_MS);
     return () => clearTimeout(t);
-  }, [index, isSlide, total]);
+  }, [index, isSlide, total, SLIDE_MS]);
 
   // Religa a animação depois do pulo silencioso.
   useEffect(() => {
@@ -128,7 +131,9 @@ export const HeroBannerCarousel = ({
           className="absolute inset-0 flex"
           style={{
             transform: `translate3d(-${index * 100}%, 0, 0)`,
-            transition: animate ? `transform ${SLIDE_MS}ms cubic-bezier(0.32, 0.72, 0, 1)` : "none",
+            transition: animate
+              ? `transform ${SLIDE_MS}ms ${SLIDE_MS >= 1200 ? "cubic-bezier(0.45, 0, 0.25, 1)" : "cubic-bezier(0.32, 0.72, 0, 1)"}`
+              : "none",
             willChange: "transform",
           }}
         >
@@ -148,12 +153,12 @@ export const HeroBannerCarousel = ({
             key={b.id}
             aria-hidden={i !== current}
             className={[
-              "absolute inset-0 transition-opacity duration-700",
+              "absolute inset-0 transition-opacity ease-in-out",
               i === current ? "opacity-100" : "opacity-0 pointer-events-none",
             ].join(" ")}
             // Camada própria já pintada: no Safari do iPhone o banner que
             // surgia por esmaecimento às vezes ficava branco.
-            style={{ willChange: "opacity", transform: "translateZ(0)", WebkitBackfaceVisibility: "hidden", backfaceVisibility: "hidden" }}
+            style={{ transitionDuration: `${SLIDE_MS}ms`, willChange: "opacity", transform: "translateZ(0)", WebkitBackfaceVisibility: "hidden", backfaceVisibility: "hidden" }}
           >
             {renderSlide(b)}
           </div>

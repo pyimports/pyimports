@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState, useTransition } from "react";
-import { GalleryHorizontal, Layers, CheckCircle2, Timer } from "lucide-react";
+import { GalleryHorizontal, Layers, CheckCircle2, Timer, Zap, Wind, Feather } from "lucide-react";
 import { Button } from "@/components/common/Button";
 import { Toggle } from "@/components/common/Toggle";
 import { saveBannerCarouselSettings } from "@/lib/actions/banners";
@@ -15,17 +15,18 @@ export function CarouselSettingsCard({ initial }: { initial: BannerCarouselSetti
   const [autoplay, setAutoplay] = useState(initial.autoplay);
   const [seconds, setSeconds] = useState(initial.intervalSeconds);
   const [transition, setTransition] = useState(initial.transition);
+  const [speed, setSpeed] = useState(initial.speed);
   const [saved, setSaved] = useState(initial);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [isPending, startTransition] = useTransition();
 
   const dirty =
-    autoplay !== saved.autoplay || seconds !== saved.intervalSeconds || transition !== saved.transition;
+    autoplay !== saved.autoplay || seconds !== saved.intervalSeconds || transition !== saved.transition || speed !== saved.speed;
 
   const save = () => {
     setMsg(null);
     startTransition(async () => {
-      const next = { autoplay, intervalSeconds: seconds, transition };
+      const next = { autoplay, intervalSeconds: seconds, transition, speed };
       const res = await saveBannerCarouselSettings(next);
       if (res.error) { setMsg({ ok: false, text: res.error }); return; }
       setSaved(next);
@@ -115,6 +116,37 @@ export function CarouselSettingsCard({ initial }: { initial: BannerCarouselSetti
               </button>
             ))}
           </div>
+        </div>
+      </div>
+
+      {/* Velocidade do movimento — vale também com "Passar sozinho" desligado
+          (clique nos pontinhos / arrastar no celular). */}
+      <div className="space-y-2.5">
+        <p className="text-sm font-medium text-dark-text">
+          {transition === "slide" ? "Velocidade do deslizar" : "Velocidade do esmaecer"}
+        </p>
+        <div className="grid grid-cols-3 gap-2">
+          {([
+            { v: "fast", label: "Rápido", hint: "Troca ligeira", Icon: Zap },
+            { v: "smooth", label: "Suave", hint: "Movimento macio", Icon: Wind },
+            { v: "very_smooth", label: "Bem suave", hint: "Lento e elegante", Icon: Feather },
+          ] as const).map(({ v, label, hint, Icon }) => (
+            <button
+              key={v}
+              type="button"
+              onClick={() => setSpeed(v)}
+              className={[
+                "text-left p-3 rounded-xl border transition-all",
+                speed === v
+                  ? "bg-accent/10 border-accent/50 ring-1 ring-accent/30"
+                  : "border-dark-border hover:border-accent/30",
+              ].join(" ")}
+            >
+              <Icon size={16} className={speed === v ? "text-accent" : "text-muted"} />
+              <p className="mt-1.5 text-sm font-semibold text-dark-text">{label}</p>
+              <p className="text-[11px] text-muted leading-snug">{hint}</p>
+            </button>
+          ))}
         </div>
       </div>
 

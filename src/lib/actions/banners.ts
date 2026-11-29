@@ -212,6 +212,7 @@ export async function saveBannerCarouselSettings(input: {
   autoplay: boolean;
   intervalSeconds: number;
   transition: "slide" | "fade";
+  speed: "fast" | "smooth" | "very_smooth";
 }): Promise<{ error?: string }> {
   const guard = await requireAdminWrite();
   if ("error" in guard) return guard;
@@ -221,10 +222,11 @@ export async function saveBannerCarouselSettings(input: {
     return { error: "O tempo de cada banner precisa ficar entre 2 e 30 segundos." };
   }
   const transition = input.transition === "fade" ? "fade" : "slide";
+  const speed = input.speed === "fast" || input.speed === "very_smooth" ? input.speed : "smooth";
 
   const { error } = await createUntypedServiceClient()
     .from("store_settings_public")
-    .update({ banner_autoplay: !!input.autoplay, banner_interval_seconds: seconds, banner_transition: transition })
+    .update({ banner_autoplay: !!input.autoplay, banner_interval_seconds: seconds, banner_transition: transition, banner_transition_speed: speed })
     .eq("lock", true);
   if (error) return { error: error.message };
 
