@@ -13,6 +13,7 @@ import {
   createBanner, updateBanner, deleteBanner, toggleBannerActive, reorderBanners,
 } from "@/lib/actions/banners";
 import type { HomeBanner } from "@/types";
+import { checkBannerDimensions } from "@/lib/banner-format";
 
 interface SelectOption {
   value: string;
@@ -265,8 +266,20 @@ export const BannersClient = ({ initialBanners, categoryOptions, productOptions 
     const setLoading = mode === "desktop" ? setUploadingD : setUploadingM;
     setLoading(true);
     try {
+      // Confere o tamanho antes de subir: todos os banners no mesmo padrão.
+      const dims = await new Promise<{ w: number; h: number }>((resolve) => {
+        const url = URL.createObjectURL(file);
+        const img = new Image();
+        img.onload = () => { resolve({ w: img.naturalWidth, h: img.naturalHeight }); URL.revokeObjectURL(url); };
+        img.onerror = () => { resolve({ w: 0, h: 0 }); URL.revokeObjectURL(url); };
+        img.src = url;
+      });
+      const sizeError = checkBannerDimensions(mode, dims.w, dims.h);
+      if (sizeError) throw new Error(sizeError);
+
       const fd = new FormData();
       fd.append("file", file);
+      fd.append("kind", mode);
       const res  = await fetch("/api/admin/upload-banner", { method: "POST", body: fd });
       const json = await res.json() as { url?: string; storagePath?: string; error?: string };
       if (!res.ok || json.error) throw new Error(json.error ?? "Erro no upload");
@@ -541,7 +554,7 @@ export const BannersClient = ({ initialBanners, categoryOptions, productOptions 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <UploadArea
               label="Imagem Desktop (obrigatória)"
-              hint="2400×560px — faixa larga e baixa, sem corte"
+              hint="Obrigatório: 2400×560 px (padrão de todos os banners)"
               imageUrl={form.image_url}
               uploading={uploadingD}
               onFile={makeFileHandler("desktop")}
@@ -549,7 +562,7 @@ export const BannersClient = ({ initialBanners, categoryOptions, productOptions 
             />
             <UploadArea
               label="Imagem Mobile (opcional)"
-              hint="1200×600px — sem corte no celular"
+              hint="Obrigatório: 1200×600 px"
               imageUrl={form.image_mobile_url}
               uploading={uploadingM}
               onFile={makeFileHandler("mobile")}
@@ -600,8 +613,8 @@ export const BannersClient = ({ initialBanners, categoryOptions, productOptions 
             <div className="flex items-start gap-2 text-xs text-muted bg-dark-alt rounded-lg p-2.5">
               <Info size={13} className="flex-shrink-0 mt-0.5 text-accent/70" />
               <span>
-                Na home a imagem ocupa a largura toda da tela e aparece inteira, sem corte nem zoom — a altura da faixa
-                se ajusta à arte. Recomendado: 2400×560 (desktop) e 1200×600 (celular).
+                Todos os banners têm o mesmo tamanho: 2400×560 (desktop) e 1200×600 (celular). Imagem em outro
+                formato é recusada no upload. Na home ela aparece inteira, de ponta a ponta, sem corte nem zoom.
               </span>
             </div>
           </div>

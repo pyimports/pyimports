@@ -39,48 +39,6 @@ export const HeroBannerCarousel = ({
 
   const current = total > 0 ? index % total : 0;
 
-  // Altura da faixa acompanha a proporção REAL da arte do banner atual: a
-  // imagem ocupa a largura toda da tela e aparece inteira (sem corte e sem
-  // faixas laterais), seja 2400×560, 3:1 ou outra. Enquanto as imagens não
-  // carregam, vale o padrão 30:7 (desktop) / 2:1 (celular).
-  const sectionRef = useRef<HTMLElement | null>(null);
-  const [width, setWidth] = useState(0);
-  const [isDesktop, setIsDesktop] = useState(true);
-  const [ratios, setRatios] = useState<Record<string, { d?: number; m?: number }>>({});
-
-  useEffect(() => {
-    const el = sectionRef.current;
-    if (!el) return;
-    const mq = window.matchMedia("(min-width: 640px)");
-    const update = () => { setWidth(el.clientWidth); setIsDesktop(mq.matches); };
-    update();
-    const ro = new ResizeObserver(update);
-    ro.observe(el);
-    mq.addEventListener("change", update);
-    return () => { ro.disconnect(); mq.removeEventListener("change", update); };
-  }, []);
-
-  useEffect(() => {
-    let alive = true;
-    banners.forEach((b) => {
-      const load = (url: string, key: "d" | "m") => {
-        const img = new Image();
-        img.onload = () => {
-          if (!alive || !img.naturalWidth || !img.naturalHeight) return;
-          const r = img.naturalWidth / img.naturalHeight;
-          setRatios((prev) => ({ ...prev, [b.id]: { ...prev[b.id], [key]: r } }));
-        };
-        img.src = url;
-      };
-      load(b.image_url, "d");
-      load(b.image_mobile_url || b.image_url, "m");
-    });
-    return () => { alive = false; };
-  }, [banners]);
-
-  const currentRatio = total > 0 ? ratios[banners[current].id]?.[isDesktop ? "d" : "m"] : undefined;
-  const sectionHeight = width > 0 && currentRatio ? Math.round(width / currentRatio) : undefined;
-
   const goTo = useCallback(
     (i: number) => {
       setAnimate(true);
@@ -162,12 +120,7 @@ export const HeroBannerCarousel = ({
      * no admin (celular 1200×600 → 2:1; desktop 2400×560 → 30:7), sem corte.
      */
     <section
-      ref={sectionRef}
-      className={[
-        "relative w-full overflow-hidden select-none",
-        sectionHeight ? "" : "aspect-[2/1] sm:aspect-[30/7]",
-      ].join(" ")}
-      style={sectionHeight ? { height: sectionHeight, transition: `height ${SLIDE_MS}ms ease-in-out` } : undefined}
+      className="relative w-full aspect-[2/1] sm:aspect-[30/7] overflow-hidden select-none"
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
       onTouchStart={handleTouchStart}

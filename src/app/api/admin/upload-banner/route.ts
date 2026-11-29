@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createServiceClient } from "@/lib/supabase/server";
 import { getAdminSessionForApi, READ_ONLY_ERROR } from "@/lib/auth/admin-guard";
+import { checkBannerDimensions, readImageSize, type BannerKind } from "@/lib/banner-format";
 
 const ALLOWED_IMAGE_TYPES = new Set([
   "image/jpeg",
@@ -51,6 +52,16 @@ export async function POST(request: NextRequest) {
   const uniqueName = `${Date.now()}-${Math.random().toString(36).slice(2)}.${ext}`;
 
   const bytes = await file.arrayBuffer();
+
+  // Todos os banners no mesmo tamanho (padrão "Clientes Shopee").
+  const kind: BannerKind = formData.get("kind") === "mobile" ? "mobile" : "desktop";
+  const size = readImageSize(new Uint8Array(bytes));
+  const sizeError = size
+    ? checkBannerDimensions(kind, size.width, size.height)
+    : "Não foi possível ler o tamanho da imagem. Use PNG, JPEG ou WEBP.";
+  if (sizeError) {
+    return NextResponse.json({ error: sizeError }, { status: 400 });
+  }
   const service = createServiceClient();
 
   // Garante que o bucket existe (cria se não existir)
