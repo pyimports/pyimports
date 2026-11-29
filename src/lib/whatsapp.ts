@@ -1,3 +1,12 @@
+// wa.me exige o número COM o código do país. Número brasileiro salvo sem o
+// 55 (10 ou 11 dígitos, ex. 19982117771) ganha o 55 aqui — senão o WhatsApp
+// lia como número de outro país.
+export function waPhone(phone: string): string {
+  const d = String(phone ?? "").replace(/\D/g, "");
+  return d.length === 10 || d.length === 11 ? `55${d}` : d;
+}
+
+
 interface WhatsAppOrderData {
   orderNumber: string;
   customerName: string;
@@ -33,7 +42,7 @@ ${itemsList}
 *Total: R$ ${total.toFixed(2).replace(".", ",")}*
 
 Gostaria de mais informações sobre meu pedido.`;
-  return `https://wa.me/${storePhone}?text=${encodeURIComponent(text)}`;
+  return `https://wa.me/${waPhone(storePhone)}?text=${encodeURIComponent(text)}`;
 };
 
 export const generateSupportWhatsAppLink = ({
@@ -44,7 +53,7 @@ export const generateSupportWhatsAppLink = ({
   const text = productName
     ? `Olá! ${customerName ? `Sou ${customerName} e t` : "T"}enho uma dúvida sobre o produto *${productName}*.`
     : `Olá! ${customerName ? `Sou ${customerName} e p` : "P"}reciso de ajuda.`;
-  return `https://wa.me/${storePhone}?text=${encodeURIComponent(text)}`;
+  return `https://wa.me/${waPhone(storePhone)}?text=${encodeURIComponent(text)}`;
 };
 
 export const generateStatusWhatsAppLink = ({
@@ -67,13 +76,13 @@ export const generateStatusWhatsAppLink = ({
   const text =
     statusMessages[newStatus] ||
     `Olá ${customerName}! Atualização sobre seu pedido *${orderNumber}*.`;
-  return `https://wa.me/${storePhone}?text=${encodeURIComponent(text)}`;
+  return `https://wa.me/${waPhone(storePhone)}?text=${encodeURIComponent(text)}`;
 };
 
 export const generateStoreWhatsAppLink = (storePhone: string, message?: string): string =>
   message
-    ? `https://wa.me/${storePhone}?text=${encodeURIComponent(message)}`
-    : `https://wa.me/${storePhone}`;
+    ? `https://wa.me/${waPhone(storePhone)}?text=${encodeURIComponent(message)}`
+    : `https://wa.me/${waPhone(storePhone)}`;
 
 interface WhatsAppProductPurchaseData {
   productName: string;
@@ -102,7 +111,7 @@ export const generateProductPurchaseWhatsAppLink = ({
   lines.push(`Quantidade: ${quantity}`);
   lines.push(`Valor: R$ ${total.toFixed(2).replace(".", ",")}`);
   const text = lines.join("\n");
-  return `https://wa.me/${storePhone}?text=${encodeURIComponent(text)}`;
+  return `https://wa.me/${waPhone(storePhone)}?text=${encodeURIComponent(text)}`;
 };
 
 // ── Compra no cartão de crédito (via vendedora no WhatsApp) ─────────────────

@@ -4,6 +4,8 @@ import { resolveConfigSection } from "@/lib/admin-config-sections";
 import { ConfiguracoesClient } from "./ConfiguracoesClient";
 import { UsdPricingCard } from "./UsdPricingCard";
 import { StorePixCard } from "./StorePixCard";
+import { WhatsAppTeamCard } from "./WhatsAppTeamCard";
+import { getPublicStoreSettings } from "@/lib/db/settings";
 
 // Admin → Configurações, dividido em subcategorias (?aba=) — ver
 // lib/admin-config-sections.ts e o submenu no AdminSidebar.
@@ -18,6 +20,8 @@ export default async function ConfiguracoesPage({
   const {
     data: { user },
   } = await supabase.auth.getUser();
+
+  const pub = section === "whatsapp" ? await getPublicStoreSettings() : null;
 
   const [settings, admins] = await Promise.all([
     getAdminStoreSettings(),
@@ -35,6 +39,7 @@ export default async function ConfiguracoesPage({
       />
       {section === "pix" && <StorePixCard />}
       {section === "dolar" && <UsdPricingCard />}
+      {pub && <WhatsAppTeamCard initialTeam={pub.whatsapp_team} initialGroups={pub.whatsapp_groups} />}
     </div>
   );
 }

@@ -1,5 +1,6 @@
 "use client";
 
+import { waPhone } from "@/lib/whatsapp";
 import React, { useState, useEffect, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -176,7 +177,7 @@ export function PedidoClient({ order, proof }: Props) {
         </div>
         <div className="flex gap-2 flex-wrap">
           <a
-            href={`https://wa.me/${order.customer_phone.replace(/\D/g, "")}?text=Ol%C3%A1%20${encodeURIComponent(order.customer_name)}%2C%20sobre%20seu%20pedido%20${order.order_number}...`}
+            href={`https://wa.me/${waPhone(order.customer_phone)}?text=Ol%C3%A1%20${encodeURIComponent(order.customer_name)}%2C%20sobre%20seu%20pedido%20${order.order_number}...`}
             target="_blank"
             rel="noopener noreferrer"
           >

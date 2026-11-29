@@ -1,3 +1,4 @@
+import { waPhone } from "@/lib/whatsapp";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -70,7 +71,7 @@ export default async function ClienteDetailPage({ params }: Props) {
         </div>
         <div className="flex gap-2">
           <a
-            href={`https://wa.me/${customer.phone.replace(/\D/g, "")}?text=Olá ${encodeURIComponent(customer.name)}!`}
+            href={`https://wa.me/${waPhone(customer.phone)}?text=Olá ${encodeURIComponent(customer.name)}!`}
             target="_blank"
             rel="noopener noreferrer"
           >

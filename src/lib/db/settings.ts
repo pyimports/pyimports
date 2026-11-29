@@ -3,7 +3,21 @@ import { createClient, createServiceClient } from "@/lib/supabase/server";
 import type { AdminProfile } from "@/types";
 import type { DbStoreSettingsPublic, DbStoreSettingsPrivate, DbAdminProfile } from "@/types/database.types";
 
+export type WhatsAppTeamTab = "vendedoras" | "gerencia" | "site";
+export interface WhatsAppTeamMember {
+  name: string;
+  role: string;
+  phone: string; // só dígitos (com ou sem 55)
+  tab: WhatsAppTeamTab;
+}
+export interface WhatsAppGroupLink {
+  label: string;
+  inviteLink: string; // https://chat.whatsapp.com/...
+}
+
 export interface PublicStoreSettings {
+  whatsapp_team: WhatsAppTeamMember[];
+  whatsapp_groups: WhatsAppGroupLink[];
   store_name: string;
   logo_url?: string;
   whatsapp_number: string;
@@ -24,6 +38,12 @@ function toPublicSettings(row: DbStoreSettingsPublic): PublicStoreSettings {
     email: row.email ?? undefined,
     address: row.address ?? undefined,
     insurance_percentage: Number(row.insurance_percentage) / 100,
+    whatsapp_team: Array.isArray((row as unknown as { whatsapp_team?: unknown }).whatsapp_team)
+      ? ((row as unknown as { whatsapp_team: WhatsAppTeamMember[] }).whatsapp_team)
+      : [],
+    whatsapp_groups: Array.isArray((row as unknown as { whatsapp_groups?: unknown }).whatsapp_groups)
+      ? ((row as unknown as { whatsapp_groups: WhatsAppGroupLink[] }).whatsapp_groups)
+      : [],
   };
 }
 
@@ -32,6 +52,8 @@ const FALLBACK_PUBLIC_SETTINGS: PublicStoreSettings = {
   whatsapp_number: "5519920136139",
   whatsapp_default_message: "Olá! Vim pela loja e tenho uma dúvida.",
   insurance_percentage: 0.25,
+  whatsapp_team: [],
+  whatsapp_groups: [],
 };
 
 // Leitura pública (anon) — usada em Server Components do site público.
@@ -42,7 +64,7 @@ export const getPublicStoreSettings = cache(async (): Promise<PublicStoreSetting
     const supabase = await createClient();
     const { data, error } = await supabase
       .from("store_settings_public")
-      .select("store_name, logo_url, whatsapp_number, whatsapp_default_message, email, address, insurance_percentage")
+      .select("store_name, logo_url, whatsapp_number, whatsapp_default_message, email, address, insurance_percentage, whatsapp_team, whatsapp_groups" as "store_name")
       .eq("lock", true)
       .single();
 

@@ -219,3 +219,48 @@ export async function removeAdminUser(id: string): Promise<{ error: string } | {
   revalidatePath("/admin/configuracoes");
   return { ok: true };
 }
+
+// ── Botão do WhatsApp: equipe (Vendedoras / Gerência / Resp. Site) e grupos ──
+export async function saveWhatsAppTeam(input: {
+  team: { name: string; role: string; phone: string; tab: string }[];
+  groups: { label: string; inviteLink: string }[];
+}): Promise<{ error?: string }> {
+  const guard = await requireAdminWrite();
+  if ("error" in guard) return guard;
+
+  const tabs = ["vendedoras", "gerencia", "site"];
+  const team = input.team
+    .map((m) => ({
+      name: m.name.trim().slice(0, 40),
+      role: m.role.trim().slice(0, 40),
+      phone: m.phone.replace(/\D/g, ""),
+      tab: tabs.includes(m.tab) ? m.tab : "vendedoras",
+    }))
+    .filter((m) => m.name || m.phone);
+  for (const m of team) {
+    if (!m.name) return { error: "Preencha o nome de todos da equipe." };
+    if (m.phone.length < 10) return { error: `Número inválido para ${m.name} — coloque com DDD.` };
+  }
+  if (team.length === 0) return { error: "Deixe pelo menos uma pessoa na equipe." };
+
+  const groups = input.groups
+    .map((g) => ({ label: g.label.trim().slice(0, 40), inviteLink: g.inviteLink.trim() }))
+    .filter((g) => g.label || g.inviteLink);
+  for (const g of groups) {
+    if (!g.label) return { error: "Dê um nome pra cada grupo." };
+    if (!/^https:\/\/chat\.whatsapp\.com\/\S+$/.test(g.inviteLink)) {
+      return { error: `Link do grupo "${g.label}" inválido — use o convite https://chat.whatsapp.com/...` };
+    }
+  }
+
+  const service = createServiceClient();
+  const { error } = await service
+    .from("store_settings_public")
+    .update({ whatsapp_team: team, whatsapp_groups: groups } as never)
+    .eq("lock", true);
+  if (error) return { error: error.message };
+
+  revalidatePath("/", "layout");
+  revalidatePath("/admin/configuracoes");
+  return {};
+}

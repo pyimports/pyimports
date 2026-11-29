@@ -319,3 +319,8 @@ body {
     -webkit-tap-highlight-color: transparent;
   }
 }
+
+/* Botão do WhatsApp (tela de celular) — mesma animação da Loja Ocampos. */
+@keyframes slide-up { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: translateY(0); } }
+.animate-slide-up { animation: slide-up .45s cubic-bezier(.2,.8,.2,1) both; }
+@media (prefers-reduced-motion: reduce) { .animate-slide-up { animation: none; } }

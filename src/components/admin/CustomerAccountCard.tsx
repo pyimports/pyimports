@@ -1,5 +1,6 @@
 "use client";
 
+import { waPhone } from "@/lib/whatsapp";
 import React, { useEffect, useState, useTransition } from "react";
 import { KeyRound, Copy, CheckCircle2, UserRound, MessageCircle } from "lucide-react";
 import { Button } from "@/components/common/Button";
@@ -67,7 +68,7 @@ export function CustomerAccountCard({ customerId, customerName, phone }: { custo
             </button>
           </div>
           <a
-            href={`https://wa.me/${phone.replace(/\D/g, "")}?text=${waText}`}
+            href={`https://wa.me/${waPhone(phone)}?text=${waText}`}
             target="_blank"
             rel="noopener noreferrer"
             className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-whatsapp text-white text-sm font-bold hover:brightness-110 transition"
