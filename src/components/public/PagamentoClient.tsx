@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { QRCodeSVG } from "qrcode.react";
 import {
   Copy, CheckCircle2, MessageCircle, Loader2, ImagePlus, FileText, X,
-  Upload, Clock, AlertCircle, ShieldCheck, CreditCard, XCircle, Receipt, ClipboardPaste,
+  Upload, Clock, AlertCircle, ShieldCheck, CreditCard, XCircle, Receipt, ClipboardPaste, ArrowLeft,
 } from "lucide-react";
 import { CheckoutSteps } from "@/components/public/CheckoutSteps";
 import { Container } from "@/components/common/SectionHeader";
@@ -106,15 +106,40 @@ function PixPayment({
   const [sending, setSending] = useState(false);
   const [sendError, setSendError] = useState("");
   const inputs = useRef<(HTMLInputElement | null)[]>([]);
-  // A parte do comprovante só abre quando o cliente clica em "Já paguei".
-  // Se o comprovante anterior foi recusado, já abre direto.
+  // Duas telas separadas: (1) QR Code/copia e cola e (2) envio do
+  // comprovante (?etapa=comprovante). A 2 só abre pelo "Já paguei" — ou
+  // direto se o comprovante anterior foi recusado. O voltar do navegador
+  // também funciona (history).
   const [showProof, setShowProof] = useState(initialStatus === "rejected");
   const proofRef = useRef<HTMLDivElement | null>(null);
   const [pasteHint, setPasteHint] = useState("");
 
+  useEffect(() => {
+    const sync = () => {
+      const onProofStep = new URLSearchParams(window.location.search).get("etapa") === "comprovante";
+      setShowProof(onProofStep || initialStatus === "rejected");
+    };
+    sync();
+    window.addEventListener("popstate", sync);
+    return () => window.removeEventListener("popstate", sync);
+  }, [initialStatus]);
+
   const openProof = () => {
+    const url = new URL(window.location.href);
+    url.searchParams.set("etapa", "comprovante");
+    window.history.pushState({}, "", url);
     setShowProof(true);
-    setTimeout(() => proofRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 60);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
+  const backToQr = () => {
+    const url = new URL(window.location.href);
+    url.searchParams.delete("etapa");
+    window.history.pushState({}, "", url);
+    setShowProof(false);
+    setSendError("");
+    setPasteHint("");
+    window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
   // Atualiza sozinho: em análise → aprovado (vai pra confirmação) / recusado.
@@ -323,8 +348,18 @@ function PixPayment({
           </div>
         ) : (
           <>
+            {showProof && (
+              <button
+                type="button"
+                onClick={backToQr}
+                disabled={sending}
+                className="flex items-center gap-1.5 text-sm text-muted hover:text-accent transition-colors mb-4"
+              >
+                <ArrowLeft size={15} /> Voltar ao QR Code
+              </button>
+            )}
             <div className="text-center mb-6">
-              <h1 className="text-2xl font-bold text-dark-text mb-2">Pague com Pix</h1>
+              <h1 className="text-2xl font-bold text-dark-text mb-2">{showProof ? "Enviar comprovante" : "Pague com Pix"}</h1>
               <p className="text-muted">
                 Pedido #{orderNumber} · Total: <span className="text-accent font-bold">{formatCurrency(total)}</span>
               </p>
@@ -341,8 +376,8 @@ function PixPayment({
               </div>
             )}
 
-            {/* ── 1. QR Code / copia e cola ── */}
-            {pixCode ? (
+            {/* ── Tela 1: QR Code / copia e cola ── */}
+            {showProof ? null : pixCode ? (
               <div className="relative flex flex-col items-center gap-5 p-6 sm:p-8 bg-dark-surface rounded-3xl border border-dark-border mb-4 overflow-hidden">
                 <div className="pointer-events-none absolute -top-24 left-1/2 -translate-x-1/2 w-72 h-72 rounded-full bg-accent/20 blur-3xl" />
                 <StepTitle n={1} title="Escaneie o QR Code ou copie o código" />
@@ -393,7 +428,7 @@ function PixPayment({
               </div>
             ) : (
             <div ref={proofRef} className="p-6 sm:p-8 bg-dark-surface rounded-3xl border border-dark-border mb-6 space-y-5 scroll-mt-24 animate-fade-in">
-              <StepTitle n={2} title="Envie o comprovante" />
+              <StepTitle n={2} title="Cole o print ou anexe o arquivo" />
               <p className="text-sm text-muted -mt-2">
                 <span className="text-dark-text font-medium">Cole o print</span> do pagamento ou{" "}
                 <span className="text-dark-text font-medium">anexe o arquivo</span> (foto ou PDF). Pode enviar até 2.
