@@ -422,9 +422,14 @@ function PixPayment({
             {/* ── 2. Comprovante — só depois do "Já paguei" ── */}
             {!showProof ? (
               <div className="mb-6">
-                <Button variant="accent" fullWidth size="lg" onClick={openProof} leftIcon={<Receipt size={18} />}>
-                  Já paguei — enviar comprovante
-                </Button>
+                {/* Amarelo-ouro (mesmo dourado da logo) pra destacar do resto azul */}
+                <button
+                  type="button"
+                  onClick={openProof}
+                  className="w-full h-14 rounded-xl flex items-center justify-center gap-2 text-base font-bold text-[#1a1200] bg-gradient-to-b from-[#ffd84d] to-[#f2b705] shadow-[0_8px_28px_-8px_rgba(242,183,5,0.75)] hover:brightness-105 active:scale-[0.99] transition"
+                >
+                  <Receipt size={19} /> Já paguei — enviar comprovante
+                </button>
                 <p className="text-xs text-muted text-center mt-2">Pagou o Pix? Toque aqui pra mandar o comprovante.</p>
               </div>
             ) : (
