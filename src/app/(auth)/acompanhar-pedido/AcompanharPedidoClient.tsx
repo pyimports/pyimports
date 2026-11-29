@@ -171,7 +171,7 @@ export default function AcompanharPedidoClient({ accountKey, loggedIn, whatsappN
   const customerName = result?.kind === "single" ? result.order.customer_name : result?.orders[0]?.customer_name;
 
   return (
-    <div className="py-12">
+    <div className="w-full">
       <Container size="sm">
         {!result ? (
           <div className="text-center mb-10">

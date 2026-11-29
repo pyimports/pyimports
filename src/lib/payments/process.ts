@@ -61,8 +61,8 @@ export async function processPaymentResult({
     // do cliente "perdido" num pedido cancelado. Nota diferente pra chamar
     // atenção do admin (a notificação de mudança de status já avisa sozinha).
     const notes = customNotes ?? (order.status === "cancelled"
-      ? "Pagamento aprovado pelo gateway APÓS cancelamento — pedido reativado automaticamente"
-      : "Pagamento aprovado pelo gateway");
+      ? "Pagamento confirmado APÓS cancelamento — pedido reativado automaticamente"
+      : "Pagamento confirmado");
 
     return transitionOrderStatus(service, orderId, "payment_confirmed", changedBy, notes);
   }
