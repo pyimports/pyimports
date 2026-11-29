@@ -137,17 +137,19 @@ export function buildCardOrderMessage(params: {
   lines.push("");
   lines.push("Gostaria de fazer uma compra no *cartão de crédito*.");
   lines.push("");
-  if (params.orderNumber) lines.push(`🧾 *Pedido:* #${params.orderNumber}`);
-  if (params.customerName?.trim()) lines.push(`👤 *Nome:* ${params.customerName.trim()}`);
-  if (params.customerEmail?.trim()) lines.push(`📧 *E-mail:* ${params.customerEmail.trim()}`);
+  // Sem emojis: o WhatsApp Web/Desktop troca emoji fora do BMP por "�" quando
+  // a mensagem vem por link wa.me. Só negrito e "•", que aparecem sempre.
+  if (params.orderNumber) lines.push(`*Pedido:* #${params.orderNumber}`);
+  if (params.customerName?.trim()) lines.push(`*Nome:* ${params.customerName.trim()}`);
+  if (params.customerEmail?.trim()) lines.push(`*E-mail:* ${params.customerEmail.trim()}`);
   if (params.orderNumber || params.customerName?.trim() || params.customerEmail?.trim()) lines.push("");
-  lines.push("🛒 *Produtos:*");
+  lines.push("*Produtos:*");
   for (const item of params.items) {
     lines.push(`• ${item.quantity}x ${item.name}${item.detail ? ` (${item.detail})` : ""}`);
   }
   lines.push("");
-  lines.push(`💳 *Parcelas:* ${params.installments}x`);
-  lines.push(`💰 *Valor do pedido:* ${money(params.total)}`);
+  lines.push(`*Parcelas:* ${params.installments}x`);
+  lines.push(`*Valor do pedido:* ${money(params.total)}`);
   lines.push("");
   lines.push("Aguardo o link de pagamento. Obrigado!");
   return lines.join("\n");
