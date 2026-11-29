@@ -6,7 +6,7 @@ import { getPublicStoreSettings, isMaintenanceModeActive } from "@/lib/db/settin
 import { generateStoreWhatsAppLink } from "@/lib/whatsapp";
 
 // Telas de conta (criar conta, entrar, esqueci a senha) numa tela SOZINHA:
-// sem o menu e o rodapé da loja — só a logo, o botão Home e o formulário.
+// sem o menu e o rodapé da loja — só a logo, o formulário e "Voltar ao site".
 export default async function AuthLayout({ children }: { children: React.ReactNode }) {
   const settings = await getPublicStoreSettings();
   if (await isMaintenanceModeActive()) {
@@ -19,25 +19,6 @@ export default async function AuthLayout({ children }: { children: React.ReactNo
 
   return (
     <div className="min-h-screen flex flex-col bg-dark-bg">
-      <header className="w-full max-w-7xl mx-auto px-5 sm:px-10 pt-6 sm:pt-8 flex items-center justify-between">
-        <Link href="/" aria-label="Voltar para a loja" className="flex-shrink-0">
-          <Image
-            src="/z-icon.png"
-            alt="Zelman Imports"
-            width={64}
-            height={64}
-            unoptimized
-            className="h-11 w-11 sm:h-14 sm:w-14 object-contain transition-transform duration-300 hover:scale-105"
-          />
-        </Link>
-        <Link
-          href="/"
-          className="px-6 sm:px-8 py-2.5 sm:py-3 rounded-xl bg-accent text-white text-sm sm:text-base font-bold shadow-[0_8px_24px_-8px_rgba(59,130,246,0.7)] hover:brightness-110 transition"
-        >
-          Home
-        </Link>
-      </header>
-
       <main className="flex-1 flex flex-col items-center justify-center px-5 py-12">
         <Link href="/" className="mb-10" aria-label="Zelman Imports">
           <Image
@@ -51,6 +32,12 @@ export default async function AuthLayout({ children }: { children: React.ReactNo
           />
         </Link>
         <div className="w-full flex justify-center">{children}</div>
+        <Link
+          href="/"
+          className="mt-8 inline-flex items-center gap-1.5 text-sm font-semibold text-muted hover:text-accent transition-colors"
+        >
+          ← Voltar ao site
+        </Link>
       </main>
     </div>
   );
