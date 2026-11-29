@@ -1,15 +1,17 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { AlertCircle, QrCode, CreditCard, Check, MessageCircle, Loader2, FileCheck2 } from "lucide-react";
+import { AlertCircle, QrCode, CreditCard, Check, MessageCircle, Loader2, FileCheck2, Lock } from "lucide-react";
+import Link from "next/link";
+import { LoginForm } from "@/components/public/account/LoginForm";
+import { getMyAccount, signOutCustomer, updateMyPhone, type MyAccount } from "@/lib/actions/customer-auth";
 import { CheckoutSteps } from "@/components/public/CheckoutSteps";
 import { Container } from "@/components/common/SectionHeader";
 import { Button } from "@/components/common/Button";
 import { Input } from "@/components/common/Input";
 import { formatCurrency } from "@/lib/formatters";
 import { maskPhone } from "@/lib/utils";
-import { capitalizeWords, hasFullName } from "@/lib/name";
 import { buildCardOrderMessage, generateStoreWhatsAppLink } from "@/lib/whatsapp";
 import { useCartStore } from "@/store/cart-store";
 import { createOrder } from "@/lib/actions/checkout";
@@ -31,9 +33,36 @@ export default function CheckoutPage() {
     clearCart,
   } = useCartStore();
 
-  const [name,         setName]         = useState("");
-  const [email,        setEmail]        = useState("");
-  const [phone,        setPhone]        = useState("");
+  // Passo 1 "Sua conta": só finaliza logado (e-mail + senha). Nome, e-mail e
+  // telefone do pedido vêm da conta.
+  const [account,        setAccount]        = useState<MyAccount | null>(null);
+  const [accountLoading, setAccountLoading] = useState(true);
+  const [loginToast,     setLoginToast]     = useState(false);
+  const [phone,          setPhone]          = useState("");
+  const name  = account?.name ?? "";
+  const email = account?.email ?? "";
+
+  useEffect(() => {
+    getMyAccount()
+      .then((a) => { setAccount(a); if (a?.phone) setPhone(a.phone); })
+      .catch(() => setAccount(null))
+      .finally(() => setAccountLoading(false));
+  }, []);
+
+  const handleLoggedIn = (a: MyAccount) => {
+    setAccount(a);
+    setPhone(a.phone ?? "");
+    setLoginToast(true);
+    setTimeout(() => setLoginToast(false), 4000);
+    router.refresh();
+  };
+
+  const handleSwitchAccount = async () => {
+    await signOutCustomer();
+    setAccount(null);
+    setPhone("");
+    router.refresh();
+  };
   // Pix: QR Code da loja + envio do comprovante na página de pagamento.
   // Cartão: o pedido vai pronto pro WhatsApp da vendedora, que manda o link.
   const [method,       setMethod]       = useState<Method>("pix");
@@ -58,12 +87,10 @@ export default function CheckoutPage() {
 
     // O botão fica sempre clicável — quem avisa o que está errado é essa
     // validação aqui, não um `disabled` calado no botão.
-    if (!name.trim())         { setSubmitError("Nome é obrigatório.");        return; }
-    if (!hasFullName(name))   { setSubmitError("Coloque nome e sobrenome.");  return; }
-    if (!email.trim())        { setSubmitError("E-mail é obrigatório.");      return; }
-    if (!/^[^s@]+@[^s@]+.[^s@]+$/.test(email.trim())) { setSubmitError("E-mail inválido."); return; }
-    if (!phone.trim())        { setSubmitError("Telefone é obrigatório.");    return; }
-    if (phone.replace(/D/g, "").length < 10) { setSubmitError("Telefone inválido — informe com DDD."); return; }
+    if (!account)             { setSubmitError("Entre na sua conta para finalizar o pedido."); return; }
+    if (phone.replace(/\D/g, "").length < 10) { setSubmitError("Informe seu telefone / WhatsApp com DDD."); return; }
+    // Conta antiga sem telefone: salva o que foi digitado agora.
+    if (!account.phone) await updateMyPhone(phone);
     if (items.length === 0)   { setSubmitError("Seu carrinho está vazio.");   return; }
 
     // Cartão: abre a aba do WhatsApp JÁ no clique (antes do await) — senão o
@@ -74,7 +101,7 @@ export default function CheckoutPage() {
     setSubmitting(true);
 
     const result = await createOrder({
-      name: capitalizeWords(name.trim()),
+      name,
       email,
       phone,
       items: items.map((i) => ({
@@ -156,22 +183,61 @@ export default function CheckoutPage() {
           {/* Form */}
           <div className="lg:col-span-2 space-y-6">
 
-            {/* Personal data */}
+            {/* 1 — Sua conta */}
             <div className="bg-dark-surface rounded-2xl border border-dark-border p-6 space-y-4">
-              <h2 className="text-base font-bold text-dark-text">Dados pessoais</h2>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                {/* Primeira letra de cada nome sempre maiúscula: "hommer gta" → "Hommer Gta" */}
-                <div className="md:col-span-2">
-                  <Input label="Nome completo" value={name} onChange={(e) => setName(capitalizeWords(e.target.value))} placeholder="Seu nome completo" autoCapitalize="words" autoComplete="name" required />
-                </div>
-                <Input label="E-mail" type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="seu@email.com" required />
-                <Input label="Telefone / WhatsApp" value={phone} onChange={(e) => setPhone(maskPhone(e.target.value))} placeholder="(00) 00000-0000" maxLength={15} required />
+              <div className="flex items-center gap-3">
+                <StepBadge n={1} done={!!account} active={!account} />
+                <h2 className="text-base font-bold text-dark-text">Sua conta</h2>
+                {account && <Check size={16} className="text-success" strokeWidth={3} />}
               </div>
+
+              {accountLoading ? (
+                <div className="flex items-center gap-2 text-sm text-muted py-2">
+                  <Loader2 size={16} className="animate-spin" /> Carregando sua conta...
+                </div>
+              ) : account ? (
+                <div className="space-y-4">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <p className="text-sm">
+                      <span className="text-dark-text font-semibold">{account.name}</span>
+                      <span className="text-muted ml-3">{account.email}</span>
+                    </p>
+                    <button type="button" onClick={handleSwitchAccount} className="text-xs text-muted hover:text-accent transition-colors">
+                      Não é você? Trocar de conta
+                    </button>
+                  </div>
+                  {!account.phone && (
+                    <div className="max-w-xs">
+                      <Input label="Telefone / WhatsApp" value={phone} onChange={(e) => setPhone(maskPhone(e.target.value))} placeholder="(00) 00000-0000" maxLength={15} required />
+                    </div>
+                  )}
+                </div>
+              ) : (
+                <LoginForm
+                  next="/checkout"
+                  onSuccess={handleLoggedIn}
+                  secondaryAction={
+                    <Link href="/carrinho" className="inline-flex items-center px-4 rounded-xl bg-dark-alt border border-dark-border text-sm font-semibold text-dark-text hover:border-accent/40 transition-colors">
+                      Voltar ao carrinho
+                    </Link>
+                  }
+                />
+              )}
             </div>
 
-            {/* Payment method */}
+            {/* 2 — Forma de pagamento (abre depois de entrar na conta) */}
+            {!account ? (
+              <div className="bg-dark-surface rounded-2xl border border-dark-border p-6 flex items-center gap-3 opacity-60">
+                <StepBadge n={2} />
+                <h2 className="text-base font-bold text-dark-text">Forma de pagamento</h2>
+                <Lock size={14} className="text-muted ml-auto" />
+              </div>
+            ) : (
             <div className="bg-dark-surface rounded-2xl border border-dark-border p-6 space-y-4">
-              <h2 className="text-base font-bold text-dark-text">Forma de pagamento</h2>
+              <div className="flex items-center gap-3">
+                <StepBadge n={2} active />
+                <h2 className="text-base font-bold text-dark-text">Forma de pagamento</h2>
+              </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 {methodCard("pix", <QrCode size={20} />, "Pix", "QR Code ou copia e cola + envio do comprovante")}
                 {methodCard("card", <CreditCard size={20} />, "Cartão de crédito", "Em até 12x, finalizado com a vendedora no WhatsApp")}
@@ -258,6 +324,7 @@ export default function CheckoutPage() {
                 </div>
               )}
             </div>
+            )}
 
           </div>
 
@@ -316,7 +383,11 @@ export default function CheckoutPage() {
                 </div>
               )}
 
-              {method === "card" ? (
+              {!account ? (
+                <div className="w-full h-12 rounded-xl bg-dark-alt border border-dark-border text-sm font-semibold text-muted flex items-center justify-center gap-2">
+                  <Lock size={15} /> Entre na sua conta para finalizar
+                </div>
+              ) : method === "card" ? (
                 <button
                   type="button"
                   onClick={handleSubmit}
@@ -347,6 +418,27 @@ export default function CheckoutPage() {
           </div>
         </div>
       </Container>
+
+      {loginToast && (
+        <div className="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 flex items-center gap-2 px-4 py-3 rounded-xl bg-success/15 border border-success/40 text-success text-sm font-semibold shadow-xl animate-fade-in">
+          <Check size={16} strokeWidth={3} /> Login feito! Agora é só escolher a forma de pagamento.
+        </div>
+      )}
     </div>
+  );
+}
+
+function StepBadge({ n, active, done }: { n: number; active?: boolean; done?: boolean }) {
+  return (
+    <span
+      className={[
+        "w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold flex-shrink-0 border",
+        done ? "bg-success/15 border-success/40 text-success"
+          : active ? "bg-accent border-accent text-white"
+          : "bg-dark-alt border-dark-border text-muted",
+      ].join(" ")}
+    >
+      {n}
+    </span>
   );
 }

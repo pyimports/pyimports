@@ -4,7 +4,7 @@ import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
-import { ShoppingCart, Menu, X, ChevronRight } from "lucide-react";
+import { ShoppingCart, Menu, X, ChevronRight, UserRound } from "lucide-react";
 import { useCartStore } from "@/store/cart-store";
 import { useCartDrawerStore } from "@/store/cart-drawer-store";
 import { routes } from "@/lib/routes";
@@ -165,6 +165,16 @@ export const PublicNavbar = ({ categories, announcements = [] }: Props) => {
               <div className="hidden md:block">
                 <AnnouncementBell announcements={announcements} />
               </div>
+
+              {/* Conta do cliente — /minha-conta manda pro login se não estiver logado */}
+              <Link
+                href="/minha-conta"
+                aria-label="Minha conta"
+                title="Minha conta"
+                className="flex items-center justify-center w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-dark-surface border border-dark-border text-dark-text/80 hover:text-accent hover:border-accent/40 transition-all flex-shrink-0"
+              >
+                <UserRound size={18} />
+              </Link>
 
               {/* Carrinho — pílula com subtotal no desktop, só ícone no celular */}
               <button

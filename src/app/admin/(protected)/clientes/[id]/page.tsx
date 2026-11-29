@@ -14,6 +14,7 @@ import { getCustomerById as getMockCustomerById } from "@/data/mock-customers";
 import { getOrdersByCustomer as getMockOrdersByCustomer } from "@/data/mock-orders";
 import { getClientCoupons as getMockClientCoupons } from "@/data/mock-coupons";
 import { routes } from "@/lib/routes";
+import { CustomerAccountCard } from "@/components/admin/CustomerAccountCard";
 import type { Customer } from "@/types";
 
 interface Props { params: Promise<{ id: string }> }
@@ -86,6 +87,8 @@ export default async function ClienteDetailPage({ params }: Props) {
           </Link>
         </div>
       </div>
+
+      <CustomerAccountCard customerId={customer.id} customerName={customer.name} phone={customer.phone} />
 
       {/* KPIs */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">

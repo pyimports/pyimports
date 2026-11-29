@@ -19,6 +19,8 @@ type SearchResult =
   | { kind: "list"; orders: PublicOrderDetail[] };
 
 interface Props {
+  // Conta logada na loja ("email|telefone") — busca automática.
+  accountKey?: string | null;
   whatsappNumber: string;
   whatsappMessage?: string;
 }
@@ -62,7 +64,7 @@ function clearSavedCpf() {
   }
 }
 
-export default function AcompanharPedidoClient({ whatsappNumber, whatsappMessage }: Props) {
+export default function AcompanharPedidoClient({ accountKey, whatsappNumber, whatsappMessage }: Props) {
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
   // Chave de acesso "email|telefone" (ver lib/customer-access.ts).
@@ -123,7 +125,7 @@ export default function AcompanharPedidoClient({ whatsappNumber, whatsappMessage
   // Ao carregar a página, tenta reaproveitar o CPF salvo neste dispositivo
   // (se ainda válido) e já busca os pedidos direto, sem o cliente digitar nada.
   useEffect(() => {
-    const saved = readSavedCpf();
+    const saved = accountKey ?? readSavedCpf();
     if (saved) {
       const d = decodeAccessKey(saved);
       setEmail(d.email);

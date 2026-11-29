@@ -6,6 +6,7 @@ import { createPaymentPreferenceForOrder } from "@/lib/payments/create-preferenc
 import { getPublicStoreSettings } from "@/lib/db/settings";
 import { brasiliaToday } from "@/lib/timezone";
 import { capitalizeWords } from "@/lib/name";
+import { getMyAccount } from "@/lib/actions/customer-auth";
 import type { PaymentMethod } from "@/types";
 
 // ---------------------------------------------------------------------------
@@ -332,8 +333,17 @@ export async function createOrder(
   data: CheckoutFormData
 ): Promise<CreateOrderResult | { error: string }> {
   // Validação server-side (defesa em profundidade)
-  // Primeira letra de cada nome maiúscula, mesmo que venha de outro lugar.
-  data = { ...data, name: capitalizeWords(data.name.trim().replace(/s+/g, " ")) };
+  // Só finaliza logado: nome e e-mail do pedido vêm da CONTA (não do que o
+  // navegador mandou); telefone da conta, ou o digitado se a conta não tem.
+  // Primeira letra de cada nome maiúscula.
+  const account = await getMyAccount();
+  if (!account) return { error: "Entre na sua conta para finalizar o pedido." };
+  data = {
+    ...data,
+    name: capitalizeWords(account.name.trim().replace(/\s+/g, " ")),
+    email: account.email,
+    phone: account.phone || data.phone,
+  };
   if (!data.name.trim())         return { error: "Nome é obrigatório." };
   if (!data.email.trim())        return { error: "E-mail é obrigatório." };
   if (!data.phone.trim())        return { error: "Telefone é obrigatório." };
