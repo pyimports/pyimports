@@ -56,7 +56,7 @@ export function renderEmail(b: EmailBlock): string {
         </table>
       </td></tr>
       <tr><td align="center" style="padding:22px 16px 0;font-size:12px;line-height:1.7;color:#6f7aa0;">
-        <strong style="color:#ffd84d;">${STORE_NAME}</strong> · Importados premium com entrega discreta<br>
+        <strong style="color:#ffd84d;">${STORE_NAME}</strong> · Importação de medicamentos e peptídeos<br>
         <a href="${SITE_URL}/minha-conta" target="_blank" style="color:#8fb4ff;text-decoration:none;">Minha conta</a>
         &nbsp;·&nbsp;
         <a href="${SITE_URL}" target="_blank" style="color:#8fb4ff;text-decoration:none;">Visitar a loja</a><br>

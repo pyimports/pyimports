@@ -15,7 +15,7 @@ const TAB_LABELS: { id: TeamTabId; label: string }[] = [
   { id: "site", label: "Resp. Site" },
 ];
 
-const QUOTE_MESSAGE = "Olá! Vim pelo site da Zelman Imports e gostaria de tirar uma dúvida.";
+const QUOTE_MESSAGE = "Olá! Vim pelo site da China Imports Tz e gostaria de tirar uma dúvida.";
 const GREETING = "Olá, posso te ajudar?";
 
 type View = "menu" | "groups" | "team";
@@ -44,7 +44,7 @@ export const WhatsAppButton = ({
 }) => {
   const members: WhatsAppTeamMember[] = team.length > 0
     ? team
-    : [{ name: "Atendimento Zelman", role: "Vendedora", phone, tab: "vendedoras" }];
+    : [{ name: "Atendimento China Imports", role: "Vendedora", phone, tab: "vendedoras" }];
   const TEAM_TABS = TAB_LABELS
     .map((t) => ({ ...t, contacts: members.filter((m) => m.tab === t.id) }))
     .filter((t) => t.contacts.length > 0);
@@ -88,8 +88,8 @@ export const WhatsAppButton = ({
 
   const activeTab = TEAM_TABS.find((t) => t.id === teamTab) ?? TEAM_TABS[0];
   const timeLabel = clock?.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }) ?? "";
-  const headerTitle = view === "menu" ? "Zelman Imports" : view === "groups" ? "Grupos VIP" : "Fale com a gente";
-  const headerSub = view === "menu" ? "online" : view === "groups" ? `${WHATSAPP_GROUPS.length} grupos` : "equipe Zelman Imports";
+  const headerTitle = view === "menu" ? "China Imports Tz" : view === "groups" ? "Grupos VIP" : "Fale com a gente";
+  const headerSub = view === "menu" ? "online" : view === "groups" ? `${WHATSAPP_GROUPS.length} grupos` : "equipe China Imports Tz";
 
   if (HIDDEN_ON.some((p) => pathname.startsWith(p))) return null;
 
@@ -115,7 +115,7 @@ export const WhatsAppButton = ({
           onMouseDown={(e) => e.target === e.currentTarget && close()}
           role="dialog"
           aria-modal="true"
-          aria-label="Fale com a Zelman Imports pelo WhatsApp"
+          aria-label="Fale com a China Imports Tz pelo WhatsApp"
         >
           {/* Moldura de celular: bezel escuro, câmera, botões laterais */}
           <div className="relative flex h-[min(86vh,680px)] w-full max-w-[360px] flex-col rounded-[44px] bg-gradient-to-b from-[#2a2a2a] to-[#111] p-2.5 shadow-[0_30px_80px_-20px_rgba(0,0,0,0.65)] ring-1 ring-[#f2b705]/35 animate-slide-up">

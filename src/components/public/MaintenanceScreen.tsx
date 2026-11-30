@@ -9,13 +9,13 @@ interface Props {
 export const MaintenanceScreen = ({ whatsappLink }: Props) => (
   <div className="min-h-screen flex flex-col items-center justify-center px-4 text-center bg-dark-bg">
     <Image
-      src="/nova-logo-zelman.webp"
-      alt="Zelman Imports"
-      width={960}
-      height={320}
+      src="/logo-china-imports.png"
+      alt="China Imports Tz"
+      width={1241}
+      height={385}
       unoptimized
       priority
-      className="h-14 w-auto object-contain mb-8"
+      className="h-20 w-auto object-contain mb-8"
     />
     <div className="w-16 h-16 bg-accent/10 rounded-full flex items-center justify-center mb-6">
       <Wrench size={28} className="text-accent" />

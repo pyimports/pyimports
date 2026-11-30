@@ -8,7 +8,7 @@ import { STORE_NAME } from "@/lib/site";
 // Configuração (Vercel → Settings → Environment Variables):
 //   RESEND_API_KEY  chave da conta Resend
 //   EMAIL_FROM      remetente no domínio verificado no Resend,
-//                   ex: "Zelman Imports <contato@zelmanimports.com.br>"
+//                   ex: "China Imports Tz <contato@chinaimportstz.com.br>"
 // Sem RESEND_API_KEY nada é enviado: o envio fica registrado como "skipped"
 // em email_logs (o site segue normal).
 //

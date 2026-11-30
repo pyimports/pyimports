@@ -20,15 +20,15 @@ export default async function AuthLayout({ children }: { children: React.ReactNo
   return (
     <div className="min-h-screen flex flex-col bg-dark-bg">
       <main className="flex-1 flex flex-col items-center justify-center px-5 py-12">
-        <Link href="/" className="mb-10" aria-label="Zelman Imports">
+        <Link href="/" className="mb-10" aria-label="China Imports Tz">
           <Image
-            src="/nova-logo-zelman.webp"
-            alt="Zelman Imports"
-            width={960}
-            height={320}
+            src="/logo-china-imports.png"
+            alt="China Imports Tz"
+            width={1241}
+            height={385}
             priority
             unoptimized
-            className="h-14 sm:h-16 w-auto object-contain"
+            className="h-20 sm:h-24 w-auto object-contain"
           />
         </Link>
         <div className="w-full flex justify-center">{children}</div>

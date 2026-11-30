@@ -389,7 +389,7 @@ function PixPayment({
                   <div className="relative p-3 bg-white rounded-2xl">
                     <QRCodeSVG value={pixCode} size={240} level="H" fgColor="#0f172a" bgColor="#ffffff" />
                     <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-                      {/* Selo Zelman no meio do QR (nível H aguenta o centro coberto) */}
+                      {/* Selo da loja no meio do QR (nível H aguenta o centro coberto) */}
                       <div className="w-16 h-16 rounded-full bg-white p-1 shadow-md">
                         {/* eslint-disable-next-line @next/next/no-img-element */}
                         <img src="/z-icon.png?v=2" alt="" className="w-full h-full object-contain" />

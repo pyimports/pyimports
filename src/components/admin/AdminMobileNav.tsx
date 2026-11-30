@@ -68,10 +68,10 @@ export function AdminMobileNav({ adminName, adminEmail, adminRole, pendingProofs
       <header className="lg:hidden sticky top-0 z-40 flex-shrink-0 bg-dark-bg border-b border-dark-border pt-[env(safe-area-inset-top)]">
         <div className="flex items-center gap-3 h-14 px-4">
           <Link href={routes.admin.dashboard} aria-label="Dashboard" className="flex-shrink-0">
-            <Image src="/z-icon.png" alt="Zelman" width={36} height={36} unoptimized className="w-9 h-9 rounded-full" />
+            <Image src="/z-icon.png" alt="China Imports Tz" width={36} height={36} unoptimized className="w-9 h-9 rounded-full" />
           </Link>
           <div className="min-w-0 flex-1">
-            <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-[#f2b705] leading-none">Painel Zelman</p>
+            <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-[#f2b705] leading-none">Painel China Imports</p>
             <h1 className="text-[17px] font-bold text-dark-text truncate leading-tight mt-0.5">{title}</h1>
           </div>
           <NotificationBell />

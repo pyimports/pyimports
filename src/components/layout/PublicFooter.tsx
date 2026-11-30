@@ -26,16 +26,16 @@ export const PublicFooter = ({ categories, whatsappNumber }: Props) => (
     <div className="max-w-6xl mx-auto px-4 sm:px-6 py-16">
       <div className="grid grid-cols-1 md:grid-cols-4 gap-10 mb-12">
 
-        {/* Brand — Zelman Imports */}
+        {/* Brand — China Imports Tz */}
         <div className="col-span-1 md:col-span-2">
           <Link href={routes.home} className="inline-block mb-5">
             <Image
-              src="/nova-logo-zelman.webp"
-              alt="Zelman Imports"
-              width={960}
-              height={320}
+              src="/logo-china-imports-compact.png"
+              alt="China Imports Tz"
+              width={1241}
+              height={325}
               unoptimized
-              className="h-10 w-auto object-contain opacity-90 hover:opacity-100 transition-opacity"
+              className="h-12 w-auto object-contain opacity-90 hover:opacity-100 transition-opacity"
             />
           </Link>
           <p className="text-sm text-muted leading-relaxed max-w-xs mb-6">

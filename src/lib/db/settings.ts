@@ -48,7 +48,7 @@ function toPublicSettings(row: DbStoreSettingsPublic): PublicStoreSettings {
 }
 
 const FALLBACK_PUBLIC_SETTINGS: PublicStoreSettings = {
-  store_name: "Zelman Imports",
+  store_name: "China Imports Tz",
   whatsapp_number: "5519920136139",
   whatsapp_default_message: "Olá! Vim pela loja e tenho uma dúvida.",
   insurance_percentage: 0.25,

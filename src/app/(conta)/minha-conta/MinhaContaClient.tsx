@@ -168,7 +168,7 @@ export function MinhaContaClient({ initialAccount, initialTab, accessKey, whatsa
       <aside className="hidden lg:flex flex-col sticky top-0 h-screen border-r border-dark-border bg-gradient-to-b from-dark-surface to-dark-bg">
         <div className="px-7 pt-7 pb-5">
           <Link href="/" aria-label="Voltar à loja">
-            <Image src="/nova-logo-zelman.webp" alt="Zelman Imports" width={960} height={320} unoptimized className="h-11 w-auto object-contain" />
+            <Image src="/logo-china-imports-compact.png" alt="China Imports Tz" width={1241} height={325} unoptimized className="h-11 w-auto object-contain" />
           </Link>
         </div>
 
@@ -232,7 +232,7 @@ export function MinhaContaClient({ initialAccount, initialTab, accessKey, whatsa
         <header className="lg:hidden sticky top-0 z-30 bg-dark-bg/90 backdrop-blur border-b border-dark-border">
           <div className="flex items-center justify-between px-4 h-16">
             <Link href="/" aria-label="Voltar à loja">
-              <Image src="/nova-logo-zelman.webp" alt="Zelman Imports" width={960} height={320} unoptimized className="h-9 w-auto object-contain" />
+              <Image src="/logo-china-imports-compact.png" alt="China Imports Tz" width={1241} height={325} unoptimized className="h-9 w-auto object-contain" />
             </Link>
             <Avatar initials={initials} small />
           </div>
@@ -371,7 +371,7 @@ function Overview({
         <div className="relative flex flex-col sm:flex-row sm:items-center justify-between gap-5">
           <div>
             <div className="flex items-center gap-2 flex-wrap">
-              <p className="flex items-center gap-1.5 text-xs font-semibold text-[#ffd84d]"><Sparkles size={14} /> Cliente Zelman Imports</p>
+              <p className="flex items-center gap-1.5 text-xs font-semibold text-[#ffd84d]"><Sparkles size={14} /> Cliente China Imports Tz</p>
               <button type="button" onClick={() => onGo("avaliacoes")} className="flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#f2b705]/15 border border-[#f2b705]/40 text-[11px] font-bold text-[#ffd84d] hover:bg-[#f2b705]/25 transition-colors">
                 <Coins size={12} /> {reviews ? reviews.points : "…"} PontosZ
               </button>

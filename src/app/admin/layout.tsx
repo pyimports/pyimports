@@ -3,8 +3,8 @@ import type { Metadata } from "next";
 
 export const metadata: Metadata = {
   title: {
-    absolute: "Zelman Imports | Admin",
-    template: "%s | Zelman Imports Admin",
+    absolute: "China Imports Tz | Admin",
+    template: "%s | China Imports Tz Admin",
   },
 };
 

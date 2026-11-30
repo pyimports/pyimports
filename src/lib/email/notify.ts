@@ -54,9 +54,9 @@ export async function sendWelcomeEmail(to: string, name: string): Promise<void> 
     await sendEmail({
       kind: "welcome",
       to,
-      subject: `Bem-vindo à ${STORE_NAME}, ${name.split(" ")[0]}! 👑`,
+      subject: `Bem-vindo à ${STORE_NAME}, ${name.split(" ")[0]}! ✈️`,
       html: renderEmail({
-        preheader: "Sua conta foi criada. Aproveite os importados premium da Zelman.",
+        preheader: "Sua conta foi criada. Aproveite os importados da China Imports Tz.",
         badge: "Conta criada",
         title: `Bem-vindo, ${name.split(" ")[0]}!`,
         intro: `Que bom ter você com a gente, ${firstName(name)}. Sua conta na <strong style="color:#ffd84d;">${STORE_NAME}</strong> está pronta.`,
