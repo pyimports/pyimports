@@ -1,8 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ChevronRight } from "lucide-react";
-import { ProductCard } from "@/components/public/ProductCard";
-import { EmptyState } from "@/components/common/EmptyState";
+import { StoreShelf } from "@/components/public/StoreShelf";
 import { Container } from "@/components/common/SectionHeader";
 import { getTopLevelCategories as dbGetTopLevelCategories } from "@/lib/db/categories";
 import { getProductsByCategoryIds as dbGetProductsByCategoryIds } from "@/lib/db/products";
@@ -30,9 +29,6 @@ export default async function TodosProdutosPage() {
     products = mockGetProductsByCategoryIds(categories.map((c) => c.id));
   }
 
-  const sections = categories
-    .map((cat) => ({ category: cat, products: products.filter((p) => p.category_id === cat.id) }))
-    .filter((s) => s.products.length > 0);
 
   return (
     <div className="pt-8 pb-16">
@@ -43,31 +39,7 @@ export default async function TodosProdutosPage() {
           <span className="text-dark-text/80 font-medium">Todos os produtos</span>
         </nav>
 
-        <div className="mb-4 text-center">
-          <h1 className="text-3xl md:text-5xl font-extrabold uppercase text-dark-text mb-2 tracking-wide">Todos os produtos</h1>
-          <p className="text-sm text-muted/70">
-            {products.length} produto{products.length !== 1 ? "s" : ""} disponíve{products.length !== 1 ? "is" : "l"}
-          </p>
-        </div>
-
-        <div className="divider-gold my-6" />
-
-        {sections.length === 0 ? (
-          <EmptyState title="Sem produtos disponíveis" description="Novos produtos serão adicionados em breve." />
-        ) : (
-          <div className="space-y-14">
-            {sections.map(({ category, products: catProducts }) => (
-              <section key={category.id}>
-                <h2 className="text-xl md:text-2xl font-bold text-dark-text tracking-tight mb-6">{category.name}</h2>
-                <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 lg:gap-6">
-                  {catProducts.map((product) => (
-                    <ProductCard key={product.id} product={product} />
-                  ))}
-                </div>
-              </section>
-            ))}
-          </div>
-        )}
+        <StoreShelf as="h1" eyebrow={`${products.length} produto${products.length !== 1 ? "s" : ""}`} title="Todos os produtos" products={products} categories={categories} />
       </Container>
     </div>
   );

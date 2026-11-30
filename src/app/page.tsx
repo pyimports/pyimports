@@ -4,7 +4,7 @@ import { WhatsAppButton } from "@/components/layout/WhatsAppButton";
 import { CartDrawer } from "@/components/public/CartDrawer";
 import { CartSettingsSync } from "@/components/public/CartSettingsSync";
 import { MaintenanceScreen } from "@/components/public/MaintenanceScreen";
-import { ProductCard } from "@/components/public/ProductCard";
+import { StoreShelf } from "@/components/public/StoreShelf";
 import { HeroBannerCarousel } from "@/components/public/HeroBannerCarousel";
 import { EmptyState } from "@/components/common/EmptyState";
 import { Container } from "@/components/common/SectionHeader";
@@ -93,41 +93,7 @@ export default async function HomePage() {
         <div className="pt-8 pb-16">
           <Container>
 
-            <div className="flex flex-col items-center text-center mb-8">
-              <span className="inline-flex items-center px-4 py-1 rounded-full border border-accent/40 bg-accent/10 text-[11px] font-bold uppercase tracking-[0.2em] text-accent">
-                Destaques
-              </span>
-              <h1 className="mt-4 text-3xl md:text-4xl font-extrabold text-dark-text tracking-tight">Produtos em destaque</h1>
-              <p className="mt-2 text-sm text-muted">Selecionados pela nossa equipe para você</p>
-              <Link
-                href={routes.produtos}
-                className="mt-5 inline-flex items-center gap-1.5 text-sm font-semibold text-dark-text/80 hover:text-accent transition-colors"
-              >
-                Ver todos <ArrowRight size={15} />
-              </Link>
-            </div>
-
-            {products.length === 0 ? (
-              <EmptyState
-                title="Sem produtos disponíveis"
-                description="Novos produtos serão adicionados em breve."
-              />
-            ) : (
-              <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 lg:gap-6">
-                {products.map((product) => (
-                  <ProductCard key={product.id} product={product} />
-                ))}
-              </div>
-            )}
-
-            <div className="mt-12 flex justify-center">
-              <Link
-                href={routes.produtos}
-                className="inline-flex items-center gap-2 px-7 py-3 rounded-full bg-accent text-white text-sm font-bold hover:brightness-110 transition"
-              >
-                Ver todos os produtos <ArrowRight size={16} />
-              </Link>
-            </div>
+            <StoreShelf eyebrow="Destaques" title="Produtos em destaque" products={products} categories={categories} viewAllHref={routes.produtos} />
           </Container>
         </div>
       </main>

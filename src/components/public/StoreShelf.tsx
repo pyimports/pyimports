@@ -1,0 +1,111 @@
+"use client";
+
+import React, { useMemo, useState } from "react";
+import Link from "next/link";
+import { ArrowRight, Sparkles, PackageSearch } from "lucide-react";
+import { ProductCard } from "@/components/public/ProductCard";
+import type { Category, Product } from "@/types";
+
+interface StoreShelfProps {
+  eyebrow: string;
+  title: string;
+  products: Product[];
+  categories: Category[];
+  viewAllHref?: string;
+  // h1 na página "Todos os produtos"; h2 na home
+  as?: "h1" | "h2";
+}
+
+const ALL = "__all";
+
+// Vitrine compacta: selo + título com barra vermelha à esquerda, "Ver todos"
+// na mesma linha, e abas de categoria (com contagem) que filtram a grade na
+// hora — sem o título gigante centralizado de antes.
+export function StoreShelf({ eyebrow, title, products, categories, viewAllHref, as = "h2" }: StoreShelfProps) {
+  const [active, setActive] = useState(ALL);
+
+  // Só as categorias que têm produto nesta vitrine, na ordem do menu.
+  const tabs = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const p of products) counts.set(p.category_id, (counts.get(p.category_id) ?? 0) + 1);
+    return categories
+      .filter((c) => counts.has(c.id))
+      .map((c) => ({ id: c.id, label: c.name, count: counts.get(c.id)! }));
+  }, [products, categories]);
+
+  const visible = active === ALL ? products : products.filter((p) => p.category_id === active);
+  const Heading = as;
+
+  return (
+    <section>
+      {/* Cabeçalho */}
+      <div className="flex items-end justify-between gap-4">
+        <div className="min-w-0">
+          <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.16em] text-[#ff5a5a]">
+            <Sparkles size={13} /> {eyebrow}
+          </span>
+          <div className="mt-1.5 flex items-center gap-3">
+            <span className="w-1.5 h-7 sm:h-8 rounded-full bg-gradient-to-b from-[#ff3b3b] to-[#3b82f6] flex-shrink-0" aria-hidden />
+            <Heading className="text-[22px] sm:text-3xl font-extrabold tracking-tight text-dark-text leading-none truncate">
+              {title}
+            </Heading>
+          </div>
+        </div>
+        {viewAllHref && (
+          <Link
+            href={viewAllHref}
+            className="group flex-shrink-0 inline-flex items-center gap-1.5 h-10 px-4 rounded-full border border-dark-border bg-dark-surface text-[13px] font-semibold text-dark-text hover:border-[#ff3b3b]/60 hover:text-white transition-colors"
+          >
+            Ver todos <ArrowRight size={15} className="transition-transform group-hover:translate-x-0.5" />
+          </Link>
+        )}
+      </div>
+
+      {/* Abas de categoria */}
+      {tabs.length > 0 && (
+        <div className="mt-5 -mx-4 px-4 sm:mx-0 sm:px-0 flex gap-2 overflow-x-auto scrollbar-hide" role="tablist" aria-label="Filtrar por categoria">
+          {[{ id: ALL, label: "Todos", count: products.length }, ...tabs].map((t) => {
+            const on = active === t.id;
+            return (
+              <button
+                key={t.id}
+                type="button"
+                role="tab"
+                aria-selected={on}
+                onClick={() => setActive(t.id)}
+                className={[
+                  "flex-shrink-0 inline-flex items-center gap-2 h-10 pl-4 pr-2 rounded-full text-[13px] font-semibold border transition-all",
+                  on
+                    ? "bg-gradient-to-r from-[#e11d24] to-[#b3121a] border-transparent text-white shadow-[0_8px_22px_-10px_rgba(255,42,42,0.9)]"
+                    : "bg-dark-surface border-dark-border text-dark-text/80 hover:border-[#ff3b3b]/50 hover:text-white",
+                ].join(" ")}
+              >
+                {t.label}
+                <span className={`min-w-[24px] h-6 px-1.5 rounded-full text-[11px] font-bold flex items-center justify-center tabular-nums ${on ? "bg-white/20 text-white" : "bg-dark-alt text-muted"}`}>
+                  {t.count}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      )}
+
+      {/* Grade */}
+      <div className="mt-6">
+        {visible.length === 0 ? (
+          <div className="flex flex-col items-center gap-2 py-16 text-center">
+            <PackageSearch size={36} className="text-muted" />
+            <p className="text-sm font-semibold text-dark-text">Sem produtos disponíveis</p>
+            <p className="text-xs text-muted">Novos produtos serão adicionados em breve.</p>
+          </div>
+        ) : (
+          <div key={active} className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 lg:gap-6 animate-fade-in">
+            {visible.map((product) => (
+              <ProductCard key={product.id} product={product} />
+            ))}
+          </div>
+        )}
+      </div>
+    </section>
+  );
+}
