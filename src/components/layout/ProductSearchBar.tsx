@@ -3,7 +3,9 @@
 import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
-import { Search, X, Loader2, PackageSearch } from "lucide-react";
+import { Search, X, Loader2, PackageSearch, ChevronRight } from "lucide-react";
+import { createPortal } from "react-dom";
+import { useBodyScrollLock } from "@/lib/useBodyScrollLock";
 import { routes } from "@/lib/routes";
 import { formatCurrency } from "@/lib/formatters";
 import { hasLiveDiscount, resolveBasePrice } from "@/lib/pricing";
@@ -13,7 +15,16 @@ import { searchProductsAction, type ProductSearchResult } from "@/lib/actions/se
 // variant "inline": barra larga sempre visível ("Pesquisar produtos..."),
 // resultados num painel logo abaixo — header desktop (estilo Loja Ocampos)
 // e dentro do menu mobile.
-export const ProductSearchBar = ({ variant = "icon" }: { variant?: "icon" | "inline" }) => {
+// variant "mobile": barra do topo no celular. Ao tocar abre uma BUSCA EM
+// TELA CHEIA (estilo app): campo em cima com o teclado já aberto, resultados
+// em lista grande e "Cancelar". Evita a lista abrindo por cima da barra e o
+// teclado do iPhone empurrando/escondendo o painel.
+export const ProductSearchBar = ({ variant = "icon" }: { variant?: "icon" | "inline" | "mobile" }) => {
+  if (variant === "mobile") return <MobileSearch />;
+  return <DesktopSearch variant={variant} />;
+};
+
+const DesktopSearch = ({ variant }: { variant: "icon" | "inline" }) => {
   const inline = variant === "inline";
   const [open,    setOpen]    = useState(false);
   const [query,   setQuery]   = useState("");
@@ -241,3 +252,170 @@ export const ProductSearchBar = ({ variant = "icon" }: { variant?: "icon" | "inl
     </div>
   );
 };
+
+function useProductSearch(query: string) {
+  const [results, setResults] = useState<ProductSearchResult[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [searched, setSearched] = useState(false);
+  const requestId = useRef(0);
+
+  useEffect(() => {
+    const term = query.trim();
+    if (!term) {
+      setResults([]);
+      setSearched(false);
+      setLoading(false);
+      return;
+    }
+    setLoading(true);
+    const current = ++requestId.current;
+    const timer = setTimeout(async () => {
+      try {
+        const found = await searchProductsAction(term);
+        if (requestId.current !== current) return;
+        setResults(found);
+        setSearched(true);
+      } finally {
+        if (requestId.current === current) setLoading(false);
+      }
+    }, 250);
+    return () => clearTimeout(timer);
+  }, [query]);
+
+  return { results, loading, searched };
+}
+
+function MobileSearch() {
+  const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState("");
+  const inputRef = useRef<HTMLInputElement>(null);
+  const { results, loading, searched } = useProductSearch(query);
+  // A tela cheia vai direto no <body> (portal): dentro do topo do site, que
+  // tem fundo desfocado, um "fixed" ficaria preso ao tamanho do topo.
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
+
+  useBodyScrollLock(open);
+
+  // A tela de busca fica sempre montada (escondida): assim o foco no campo
+  // acontece DENTRO do toque, que é o único jeito do iPhone abrir o teclado.
+  const openSearch = () => {
+    setOpen(true);
+    inputRef.current?.focus();
+  };
+  const close = () => {
+    inputRef.current?.blur();
+    setOpen(false);
+    setQuery("");
+  };
+
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") close();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [open]);
+
+  return (
+    <>
+      {/* Barra no topo (só abre a busca) */}
+      <button
+        type="button"
+        onClick={openSearch}
+        aria-label="Buscar produtos"
+        className="w-full flex items-center gap-2 h-10 px-3 rounded-xl bg-dark-surface border border-dark-border text-left active:border-accent/50 transition-colors"
+      >
+        <Search size={16} className="text-muted flex-shrink-0" />
+        <span className="text-[15px] text-muted truncate">Buscar produtos...</span>
+      </button>
+
+      {/* Busca em tela cheia */}
+      {mounted && createPortal(<div
+        className={[
+          "fixed inset-0 z-[70] flex flex-col bg-dark-bg h-[100dvh] transition-opacity duration-150",
+          open ? "opacity-100" : "opacity-0 pointer-events-none",
+        ].join(" ")}
+        aria-hidden={!open}
+        role="dialog"
+        aria-label="Buscar produtos"
+      >
+        <div className="flex items-center gap-2 px-3 pb-3 pt-[calc(env(safe-area-inset-top)+12px)] border-b border-dark-border bg-dark-bg">
+          <div className="flex flex-1 items-center gap-2 h-11 px-3 rounded-xl bg-dark-surface border border-accent/40">
+            <Search size={17} className="text-accent flex-shrink-0" />
+            <input
+              ref={inputRef}
+              tabIndex={open ? 0 : -1}
+              type="search"
+              inputMode="search"
+              enterKeyHint="search"
+              autoComplete="off"
+              autoCorrect="off"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="O que você procura?"
+              aria-label="Pesquisar produtos"
+              className="flex-1 min-w-0 bg-transparent text-base text-dark-text placeholder:text-muted focus:outline-none [&::-webkit-search-cancel-button]:hidden"
+            />
+            {loading && <Loader2 size={17} className="text-muted animate-spin flex-shrink-0" />}
+            {query && !loading && (
+              <button
+                type="button"
+                onClick={() => { setQuery(""); inputRef.current?.focus(); }}
+                aria-label="Limpar"
+                className="w-7 h-7 rounded-full bg-dark-alt flex items-center justify-center text-muted flex-shrink-0"
+              >
+                <X size={14} />
+              </button>
+            )}
+          </div>
+          <button type="button" onClick={close} className="px-2 h-11 text-sm font-semibold text-accent flex-shrink-0">
+            Cancelar
+          </button>
+        </div>
+
+        <div className="flex-1 overflow-y-auto overscroll-contain pb-[env(safe-area-inset-bottom)]">
+          {!query.trim() ? (
+            <div className="flex flex-col items-center text-center gap-2 px-8 pt-16">
+              <span className="w-14 h-14 rounded-2xl bg-dark-surface border border-dark-border flex items-center justify-center">
+                <Search size={24} className="text-accent" />
+              </span>
+              <p className="text-sm font-semibold text-dark-text mt-2">Busque pelo nome do produto</p>
+              <p className="text-xs text-muted">Ex.: tirzepatida, retatrutida, peptídeos</p>
+            </div>
+          ) : searched && !loading && results.length === 0 ? (
+            <div className="flex flex-col items-center text-center gap-2 px-8 pt-16">
+              <PackageSearch size={32} className="text-muted" />
+              <p className="text-sm font-semibold text-dark-text">Nenhum produto encontrado</p>
+              <p className="text-xs text-muted">Confira a escrita ou tente outro nome.</p>
+            </div>
+          ) : (
+            <ul className="divide-y divide-dark-border">
+              {results.map((product) => {
+                const hasDiscount = hasLiveDiscount(product);
+                return (
+                  <li key={product.id}>
+                    <Link href={routes.produto(product.slug)} onClick={close} className="flex items-center gap-3 px-4 py-3 active:bg-dark-surface">
+                      <div className="relative w-16 h-16 rounded-xl bg-dark-surface border border-dark-border overflow-hidden flex-shrink-0">
+                        {product.image_url && <Image src={product.image_url} alt={product.name} fill sizes="64px" className="object-cover" />}
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <p className="text-[15px] font-semibold text-dark-text leading-snug line-clamp-2">{product.name}</p>
+                        <div className="flex items-center gap-2 mt-1">
+                          {hasDiscount && <span className="text-xs text-muted line-through">{formatCurrency(product.price_pix)}</span>}
+                          <span className="text-[15px] font-bold text-accent">{formatCurrency(resolveBasePrice(product))}</span>
+                        </div>
+                      </div>
+                      <ChevronRight size={18} className="text-muted flex-shrink-0" />
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </div>
+      </div>, document.body)}
+    </>
+  );
+}

@@ -206,7 +206,7 @@ export const PublicNavbar = ({ categories, announcements = [] }: Props) => {
 
           {/* ── Linha 2 (só celular): busca na largura toda ── */}
           <div className="md:hidden pb-2.5">
-            <ProductSearchBar variant="inline" />
+            <ProductSearchBar variant="mobile" />
           </div>
 
           {/* Faixa da cotação — só celular (no desktop fica na linha 1). */}
