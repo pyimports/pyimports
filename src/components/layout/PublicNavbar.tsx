@@ -30,7 +30,7 @@ interface Props {
 //   Celular — hambúrguer à esquerda, logo centralizada, avisos + carrinho à
 //   direita; busca e categorias ficam dentro do menu.
 // Altura: 56px no celular (h-14) e 84px no desktop (h-14 + h-7) — o <main>
-// das páginas usa pt-14 md:pt-[84px].
+// das páginas usa pt-[106px] md:pt-[84px] (no celular o topo tem 2 linhas: 56px + busca).
 export const PublicNavbar = ({ categories, announcements = [] }: Props) => {
   const [scrolled, setScrolled] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -131,12 +131,23 @@ export const PublicNavbar = ({ categories, announcements = [] }: Props) => {
         ].join(" ")}
       >
         <div className="max-w-7xl mx-auto px-4 sm:px-6">
-          {/* ── Linha 1 ── logo à esquerda | busca no meio (ocupa o espaço
-              livre) | carrinho (+ hambúrguer no celular) à direita. */}
-          <div className="flex items-center h-14 gap-2 sm:gap-3 md:gap-6">
+          {/* ── Linha 1 ──
+              Celular: menu à esquerda | logo no centro | conta + carrinho à direita
+                       (a busca vai pra linha de baixo, na largura toda).
+              Computador: logo | busca no meio | ações à direita. */}
+          <div className="relative flex items-center h-14 gap-2 sm:gap-3 md:gap-6">
 
-            {/* Logo */}
-            <Link href={routes.home} className="flex items-center flex-shrink-0">
+            {/* Hambúrguer — só celular, à esquerda */}
+            <button
+              className="md:hidden flex items-center justify-center w-10 h-10 rounded-xl bg-dark-surface border border-dark-border text-dark-text/70 hover:text-accent hover:border-accent/40 transition-all flex-shrink-0"
+              onClick={() => setMenuOpen((v) => !v)}
+              aria-label={menuOpen ? "Fechar menu" : "Abrir menu"}
+            >
+              {menuOpen ? <X size={20} /> : <Menu size={20} />}
+            </button>
+
+            {/* Logo — centralizada no celular */}
+            <Link href={routes.home} className="flex items-center flex-shrink-0 absolute left-1/2 -translate-x-1/2 md:static md:translate-x-0">
               <Image
                 src="/logo-china-imports-compact.png"
                 alt="China Imports Tz"
@@ -144,17 +155,17 @@ export const PublicNavbar = ({ categories, announcements = [] }: Props) => {
                 height={325}
                 priority
                 unoptimized
-                className="h-9 sm:h-11 md:h-[52px] w-auto object-contain transition-transform duration-300 hover:scale-105"
+                className="h-10 sm:h-11 md:h-[52px] w-auto max-w-[46vw] md:max-w-none object-contain transition-transform duration-300 hover:scale-105"
               />
             </Link>
 
-            {/* Busca — celular e desktop, colada na logo */}
-            <div className="flex flex-1 min-w-0 md:max-w-3xl">
+            {/* Busca — computador (no celular fica na linha de baixo) */}
+            <div className="hidden md:flex flex-1 min-w-0 md:max-w-3xl">
               <ProductSearchBar variant="inline" />
             </div>
 
             {/* Ações — direita */}
-            <div className="flex items-center gap-2 sm:gap-3 flex-shrink-0 md:ml-auto">
+            <div className="flex items-center gap-2 sm:gap-3 flex-shrink-0 ml-auto">
               {showCurrency && (
                 <div className="hidden md:block mr-1">
                   <CurrencySwitcher />
@@ -165,12 +176,12 @@ export const PublicNavbar = ({ categories, announcements = [] }: Props) => {
                 <AnnouncementBell announcements={announcements} />
               </div>
 
-              {/* Conta do cliente — /minha-conta manda pro login se não estiver logado */}
+              {/* Conta do cliente — só computador (no celular fica no menu ☰) */}
               <Link
                 href="/minha-conta"
                 aria-label="Minha conta"
                 title="Minha conta"
-                className="flex items-center justify-center w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-dark-surface border border-dark-border text-dark-text/80 hover:text-accent hover:border-accent/40 transition-all flex-shrink-0"
+                className="hidden md:flex items-center justify-center w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-dark-surface border border-dark-border text-dark-text/80 hover:text-accent hover:border-accent/40 transition-all flex-shrink-0"
               >
                 <UserRound size={18} />
               </Link>
@@ -190,16 +201,12 @@ export const PublicNavbar = ({ categories, announcements = [] }: Props) => {
                   </span>
                 )}
               </button>
-
-              {/* Hambúrguer — só celular, na direita */}
-              <button
-                className="md:hidden flex items-center justify-center w-10 h-10 rounded-xl bg-dark-surface border border-dark-border text-dark-text/70 hover:text-accent hover:border-accent/40 transition-all"
-                onClick={() => setMenuOpen((v) => !v)}
-                aria-label={menuOpen ? "Fechar menu" : "Abrir menu"}
-              >
-                {menuOpen ? <X size={20} /> : <Menu size={20} />}
-              </button>
             </div>
+          </div>
+
+          {/* ── Linha 2 (só celular): busca na largura toda ── */}
+          <div className="md:hidden pb-2.5">
+            <ProductSearchBar variant="inline" />
           </div>
 
           {/* Faixa da cotação — só celular (no desktop fica na linha 1). */}
@@ -224,11 +231,27 @@ export const PublicNavbar = ({ categories, announcements = [] }: Props) => {
 
       {/* ── Menu Mobile ── */}
       {menuOpen && (
-        <div className={["md:hidden fixed inset-0 z-30 overflow-y-auto", showCurrency ? "pt-[88px]" : "pt-14"].join(" ")}>
+        <div className={["md:hidden fixed inset-0 z-30 overflow-y-auto", showCurrency ? "pt-[138px]" : "pt-[106px]"].join(" ")}>
           <div className="fixed inset-0 bg-black/70 backdrop-blur-sm" onClick={() => setMenuOpen(false)} />
 
           <div className="relative bg-dark-bg border-b border-accent/10 shadow-2xl">
             <div className="max-w-7xl mx-auto px-4 py-3 space-y-1">
+              {/* Minha conta — primeiro item, em destaque */}
+              <Link
+                href="/minha-conta"
+                onClick={() => setMenuOpen(false)}
+                className="flex items-center gap-3 p-3.5 mb-2 rounded-2xl border border-accent/30 bg-gradient-to-r from-accent/15 to-transparent active:bg-accent/20"
+              >
+                <span className="w-11 h-11 rounded-full bg-accent text-white flex items-center justify-center flex-shrink-0 shadow-[0_6px_18px_-6px_rgba(59,130,246,0.8)]">
+                  <UserRound size={20} />
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block text-sm font-bold text-dark-text">Minha conta</span>
+                  <span className="block text-xs text-muted">Pedidos, pagamentos, dados e PontosZ</span>
+                </span>
+                <ChevronRight size={18} className="text-accent flex-shrink-0" />
+              </Link>
+
               <p className="px-4 pt-1 pb-1.5 text-[11px] font-bold uppercase tracking-wider text-muted/70">
                 Categorias
               </p>

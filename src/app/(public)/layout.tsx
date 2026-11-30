@@ -49,7 +49,7 @@ export default async function PublicLayout({
         whatsappNumber={settings.whatsapp_number}
         whatsappMessage={settings.whatsapp_default_message}
       />
-      <main className="flex-1 pt-14 md:pt-[84px]">{children}</main>
+      <main className="flex-1 pt-[106px] md:pt-[84px]">{children}</main>
       <PublicFooter categories={categories} whatsappNumber={settings.whatsapp_number} />
       <WhatsAppButton phone={settings.whatsapp_number} message={settings.whatsapp_default_message} team={settings.whatsapp_team} groups={settings.whatsapp_groups} />
       <CartDrawer />

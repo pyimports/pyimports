@@ -77,7 +77,7 @@ export default async function HomePage() {
         whatsappNumber={settings.whatsapp_number}
         whatsappMessage={settings.whatsapp_default_message}
       />
-      <main className="pt-14 md:pt-[84px]">
+      <main className="pt-[106px] md:pt-[84px]">
         {/* Banner fora do Container: ocupa a largura toda da tela */}
         {banners.length > 0 && (
           <div className="mt-4 sm:mt-6">
