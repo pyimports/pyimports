@@ -44,9 +44,9 @@ export function StoreShelf({ eyebrow, title, products, categories, viewAllHref, 
           <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.16em] text-[#ff5a5a]">
             <Sparkles size={13} /> {eyebrow}
           </span>
-          <div className="mt-1.5 flex items-center gap-3">
-            <span className="w-1.5 h-7 sm:h-8 rounded-full bg-gradient-to-b from-[#ff3b3b] to-[#3b82f6] flex-shrink-0" aria-hidden />
-            <Heading className="text-[22px] sm:text-3xl font-extrabold tracking-tight text-dark-text leading-none truncate">
+          <div className="mt-1.5 flex items-center gap-2.5 sm:gap-3">
+            <span className="w-1 sm:w-1.5 h-6 sm:h-8 rounded-full bg-gradient-to-b from-[#ff3b3b] to-[#3b82f6] flex-shrink-0" aria-hidden />
+            <Heading className="text-[19px] sm:text-3xl font-extrabold tracking-tight text-dark-text leading-tight">
               {title}
             </Heading>
           </div>
@@ -54,7 +54,7 @@ export function StoreShelf({ eyebrow, title, products, categories, viewAllHref, 
         {viewAllHref && (
           <Link
             href={viewAllHref}
-            className="group flex-shrink-0 inline-flex items-center gap-1.5 h-10 px-4 rounded-full border border-dark-border bg-dark-surface text-[13px] font-semibold text-dark-text hover:border-[#ff3b3b]/60 hover:text-white transition-colors"
+            className="group flex-shrink-0 inline-flex items-center gap-1 sm:gap-1.5 h-9 sm:h-10 px-3 sm:px-4 rounded-full border border-dark-border bg-dark-surface text-[12px] sm:text-[13px] font-semibold text-dark-text hover:border-[#ff3b3b]/60 hover:text-white transition-colors"
           >
             Ver todos <ArrowRight size={15} className="transition-transform group-hover:translate-x-0.5" />
           </Link>
