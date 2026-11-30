@@ -342,7 +342,7 @@ function MobileSearch() {
         aria-label="Buscar produtos"
       >
         <div className="flex items-center gap-2 px-3 pb-3 pt-[calc(env(safe-area-inset-top)+12px)] border-b border-dark-border bg-dark-bg">
-          <div className="flex flex-1 items-center gap-2 h-11 px-3 rounded-xl bg-dark-surface border border-accent/40">
+          <div className="flex flex-1 min-w-0 items-center gap-2 h-11 px-3 rounded-xl bg-dark-surface border border-accent/40">
             <Search size={17} className="text-accent flex-shrink-0" />
             <input
               ref={inputRef}
