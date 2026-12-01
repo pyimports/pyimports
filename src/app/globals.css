@@ -380,7 +380,7 @@ body[data-menu-open] .wa-float { display: none; }
   transition: opacity .45s ease, visibility .45s;
   animation: boot-auto-hide .45s ease 3.5s forwards;
 }
-.boot-splash.is-done { opacity: 0; visibility: hidden; }
+.boot-splash.is-done, html.boot-done .boot-splash { opacity: 0; visibility: hidden; pointer-events: none; }
 .boot-splash__mark { position: relative; width: 112px; height: 112px; display: flex; align-items: center; justify-content: center; }
 .boot-splash__mark img { width: 84px; height: 84px; border-radius: 50%; animation: nav-pulse 1.4s ease-in-out infinite; }
 .boot-splash__ring { inset: -4px; }
