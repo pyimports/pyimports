@@ -23,7 +23,7 @@ export const viewport: Viewport = {
 
 // Domínio fixo: a imagem da prévia precisa de endereço absoluto (o
 // NEXT_PUBLIC_APP_URL local é localhost). Trocar aqui se mudar o domínio.
-const SITE_URL = "https://zelmanimport.vercel.app";
+const SITE_URL = "https://chinaimportstz.vercel.app";
 const SITE_DESCRIPTION =
   "Importação de medicamentos e peptídeos com entrega discreta para todo o Brasil. Pague no Pix ou no cartão em até 12x.";
 

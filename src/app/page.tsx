@@ -6,13 +6,9 @@ import { CartSettingsSync } from "@/components/public/CartSettingsSync";
 import { MaintenanceScreen } from "@/components/public/MaintenanceScreen";
 import { StoreShelf } from "@/components/public/StoreShelf";
 import { HeroBannerCarousel } from "@/components/public/HeroBannerCarousel";
-import { EmptyState } from "@/components/common/EmptyState";
 import { Container } from "@/components/common/SectionHeader";
 import { getTopLevelCategories as dbGetTopLevelCategories } from "@/lib/db/categories";
-import Link from "next/link";
-import { ArrowRight } from "lucide-react";
 import { getFeaturedProducts, getProductsByCategoryIds as dbGetProductsByCategoryIds } from "@/lib/db/products";
-import { routes } from "@/lib/routes";
 import { getActiveAnnouncements } from "@/lib/db/announcements";
 import { getActiveBanners } from "@/lib/db/banners";
 import { BANNER_SPEED_MS, getBannerCarouselSettings, getPublicStoreSettings, isMaintenanceModeActive } from "@/lib/db/settings";
@@ -93,7 +89,7 @@ export default async function HomePage() {
         <div className="pt-8 pb-16">
           <Container>
 
-            <StoreShelf eyebrow="Destaques" title="Produtos em destaque" products={products} categories={categories} viewAllHref={routes.produtos} />
+            <StoreShelf eyebrow="Destaques" title="Produtos em destaque" products={products} categories={categories}/>
           </Container>
         </div>
       </main>
