@@ -20,8 +20,8 @@ const WhatsAppIcon = ({ className = "w-4 h-4" }: { className?: string }) => (
 
 const TRUST = [
   { Icon: Zap, title: "Pix na hora", text: "Aprovação rápida" },
-  { Icon: CreditCard, title: "Até 12x", text: "No cartão de crédito" },
-  { Icon: ShieldCheck, title: "Envio discreto", text: "Embalagem neutra" },
+  { Icon: CreditCard, title: "Até 12x", text: "No cartão" },
+  { Icon: ShieldCheck, title: "Discreto", text: "Embalagem neutra" },
   { Icon: Truck, title: "Rastreado", text: "Todo o Brasil" },
 ];
 
