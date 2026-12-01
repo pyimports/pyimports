@@ -14,6 +14,8 @@ interface StoreShelfProps {
   viewAllHref?: string;
   // h1 na página "Todos os produtos"; h2 na home
   as?: "h1" | "h2";
+  // Abas de categoria que filtram a grade (desligadas por padrão).
+  showTabs?: boolean;
 }
 
 const ALL = "__all";
@@ -21,7 +23,7 @@ const ALL = "__all";
 // Vitrine compacta: selo + título com barra vermelha à esquerda, "Ver todos"
 // na mesma linha, e abas de categoria (com contagem) que filtram a grade na
 // hora — sem o título gigante centralizado de antes.
-export function StoreShelf({ eyebrow, title, products, categories, viewAllHref, as = "h2" }: StoreShelfProps) {
+export function StoreShelf({ eyebrow, title, products, categories, viewAllHref, as = "h2", showTabs = false }: StoreShelfProps) {
   const [active, setActive] = useState(ALL);
 
   // Só as categorias que têm produto nesta vitrine, na ordem do menu.
@@ -62,7 +64,7 @@ export function StoreShelf({ eyebrow, title, products, categories, viewAllHref, 
       </div>
 
       {/* Abas de categoria */}
-      {tabs.length > 0 && (
+      {showTabs && tabs.length > 0 && (
         <div className="mt-5 -mx-4 px-4 sm:mx-0 sm:px-0 flex gap-2 overflow-x-auto scrollbar-hide" role="tablist" aria-label="Filtrar por categoria">
           {[{ id: ALL, label: "Todos", count: products.length }, ...tabs].map((t) => {
             const on = active === t.id;
