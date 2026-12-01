@@ -14,7 +14,7 @@ interface StoreShelfProps {
   viewAllHref?: string;
   // h1 na página "Todos os produtos"; h2 na home
   as?: "h1" | "h2";
-  // Abas de categoria que filtram a grade (desligadas por padrão).
+  // Abas de categoria que filtram a grade.
   showTabs?: boolean;
 }
 
@@ -23,7 +23,7 @@ const ALL = "__all";
 // Vitrine compacta: selo + título com barra vermelha à esquerda, "Ver todos"
 // na mesma linha, e abas de categoria (com contagem) que filtram a grade na
 // hora — sem o título gigante centralizado de antes.
-export function StoreShelf({ eyebrow, title, products, categories, viewAllHref, as = "h2", showTabs = false }: StoreShelfProps) {
+export function StoreShelf({ eyebrow, title, products, categories, viewAllHref, as = "h2", showTabs = true }: StoreShelfProps) {
   const [active, setActive] = useState(ALL);
 
   // Só as categorias que têm produto nesta vitrine, na ordem do menu.
@@ -65,7 +65,7 @@ export function StoreShelf({ eyebrow, title, products, categories, viewAllHref, 
 
       {/* Abas de categoria */}
       {showTabs && tabs.length > 0 && (
-        <div className="mt-5 -mx-4 px-4 sm:mx-0 sm:px-0 flex gap-2 overflow-x-auto scrollbar-hide" role="tablist" aria-label="Filtrar por categoria">
+        <div className="mt-4 -mx-4 px-4 sm:mx-0 sm:px-0 flex gap-1.5 overflow-x-auto scrollbar-hide" role="tablist" aria-label="Filtrar por categoria">
           {[{ id: ALL, label: "Todos", count: products.length }, ...tabs].map((t) => {
             const on = active === t.id;
             return (
@@ -76,14 +76,14 @@ export function StoreShelf({ eyebrow, title, products, categories, viewAllHref, 
                 aria-selected={on}
                 onClick={() => setActive(t.id)}
                 className={[
-                  "flex-shrink-0 inline-flex items-center gap-2 h-10 pl-4 pr-2 rounded-full text-[13px] font-semibold border transition-all",
+                  "flex-shrink-0 inline-flex items-center gap-1.5 h-8 pl-3 pr-1.5 rounded-full text-[12px] font-semibold border transition-all",
                   on
-                    ? "bg-gradient-to-r from-[#e11d24] to-[#b3121a] border-transparent text-white shadow-[0_8px_22px_-10px_rgba(255,42,42,0.9)]"
+                    ? "bg-gradient-to-r from-[#e11d24] to-[#b3121a] border-transparent text-white shadow-[0_6px_16px_-8px_rgba(255,42,42,0.9)]"
                     : "bg-dark-surface border-dark-border text-dark-text/80 hover:border-[#ff3b3b]/50 hover:text-white",
                 ].join(" ")}
               >
                 {t.label}
-                <span className={`min-w-[24px] h-6 px-1.5 rounded-full text-[11px] font-bold flex items-center justify-center tabular-nums ${on ? "bg-white/20 text-white" : "bg-dark-alt text-muted"}`}>
+                <span className={`min-w-[20px] h-5 px-1 rounded-full text-[10px] font-bold flex items-center justify-center tabular-nums ${on ? "bg-white/20 text-white" : "bg-dark-alt text-muted"}`}>
                   {t.count}
                 </span>
               </button>
