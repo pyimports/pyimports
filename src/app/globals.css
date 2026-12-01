@@ -393,3 +393,10 @@ body[data-menu-open] .wa-float { display: none; }
 @media (prefers-reduced-motion: reduce) {
   .nav-loader__ring, .boot-splash__ring, .nav-loader__logo, .boot-splash__mark img, .boot-splash__track span { animation: none; }
 }
+
+/* Painel admin: desliga o "puxar pra atualizar" do navegador do celular
+   (a página inteira rola no admin, e arrastar no topo recarregava). */
+html:has(.admin-main),
+body:has(.admin-main) {
+  overscroll-behavior-y: none;
+}
