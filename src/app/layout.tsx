@@ -65,7 +65,7 @@ export default async function RootLayout({
   preload("/logo-china-imports-compact.png", { as: "image", fetchPriority: "high" });
   return (
     <html lang="pt-BR" className={inter.variable} suppressHydrationWarning>
-      <body className="bg-dark-bg text-dark-text antialiased min-h-screen">
+      <body id="top" className="bg-dark-bg text-dark-text antialiased min-h-screen">
         {/* Tela de abertura — some quando a página termina de carregar (e
             sozinha depois de 3,5 s mesmo se o script falhar). */}
         {/* Tela de abertura. Some quando o script marca <html class="boot-done">
