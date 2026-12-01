@@ -3,6 +3,7 @@ import { Inter } from "next/font/google";
 import "./globals.css";
 import { CurrencyProvider } from "@/components/currency/CurrencyProvider";
 import { getUsdDisplay } from "@/lib/db/usdDisplay";
+import { NavigationProgress } from "@/components/layout/NavigationProgress";
 
 const inter = Inter({
   subsets: ["latin"],
@@ -62,6 +63,20 @@ export default async function RootLayout({
   return (
     <html lang="pt-BR" className={inter.variable}>
       <body className="bg-dark-bg text-dark-text antialiased min-h-screen">
+        {/* Tela de abertura — some quando a página termina de carregar (e
+            sozinha depois de 3,5 s mesmo se o script falhar). */}
+        <div
+          suppressHydrationWarning
+          dangerouslySetInnerHTML={{
+            __html: `<div id="boot-splash" class="boot-splash" aria-hidden="true"><div class="boot-splash__mark"><span class="boot-splash__ring"></span><img src="/z-icon.png" alt=""></div><img src="/logo-china-imports-compact.png" alt="" class="boot-splash__logo"><div class="boot-splash__track"><span></span></div></div>`,
+          }}
+        />
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `(function(){var d=document.getElementById("boot-splash");if(!d)return;var t0=Date.now();function h(){var w=Math.max(0,600-(Date.now()-t0));setTimeout(function(){d.classList.add("is-done");setTimeout(function(){d.remove()},500)},w)}if(document.readyState==="complete")h();else window.addEventListener("load",h);setTimeout(h,2500)})();`,
+          }}
+        />
+        <NavigationProgress />
         <CurrencyProvider enabled={usd.enabled} rate={usd.rate}>{children}</CurrencyProvider>
       </body>
     </html>
