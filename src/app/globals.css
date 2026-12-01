@@ -400,3 +400,6 @@ html:has(.admin-main),
 body:has(.admin-main) {
   overscroll-behavior-y: none;
 }
+.nav-loader__brand { width: min(210px, 56vw); height: auto; display: block; }
+.nav-loader__panel { gap: 18px; padding: 24px 30px 22px; }
+.boot-splash { gap: 22px; }
