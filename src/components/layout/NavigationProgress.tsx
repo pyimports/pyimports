@@ -67,12 +67,14 @@ function Progress() {
       </div>
       {overlay && phase === "loading" && (
         <div className="nav-loader" role="status" aria-live="polite">
-          <div className="nav-loader__card">
-            <span className="nav-loader__ring" />
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/z-icon.png" alt="" className="nav-loader__logo" />
+          <div className="nav-loader__panel">
+            <div className="nav-loader__card">
+              <span className="nav-loader__ring" />
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src="/z-icon.png" alt="" className="nav-loader__logo" />
+            </div>
+            <span className="nav-loader__text">Carregando…</span>
           </div>
-          <span className="nav-loader__text">Carregando…</span>
         </div>
       )}
     </>

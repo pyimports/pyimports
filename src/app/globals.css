@@ -348,9 +348,16 @@ body[data-menu-open] .wa-float { display: none; }
 
 .nav-loader {
   position: fixed; inset: 0; z-index: 9998; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px;
-  background: rgba(7, 10, 22, .45); backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px);
+  background: rgba(7, 10, 22, .55); backdrop-filter: blur(7px); -webkit-backdrop-filter: blur(7px);
   animation: nav-fade .25s ease-out both;
 }
+.nav-loader__panel {
+  display: flex; flex-direction: column; align-items: center; gap: 14px; padding: 26px 34px 22px;
+  border-radius: 24px; background: rgba(11, 17, 40, .92); border: 1px solid rgba(255,255,255,.08);
+  box-shadow: 0 30px 70px -20px rgba(0,0,0,.8), 0 0 0 1px rgba(255,59,59,.12);
+  animation: nav-pop .3s cubic-bezier(.2,.8,.2,1) both;
+}
+@keyframes nav-pop { from { opacity: 0; transform: scale(.92) } to { opacity: 1; transform: none } }
 .nav-loader__card { position: relative; width: 84px; height: 84px; display: flex; align-items: center; justify-content: center; }
 .nav-loader__ring, .boot-splash__ring {
   position: absolute; inset: 0; border-radius: 50%;

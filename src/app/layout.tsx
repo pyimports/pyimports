@@ -4,6 +4,7 @@ import "./globals.css";
 import { CurrencyProvider } from "@/components/currency/CurrencyProvider";
 import { getUsdDisplay } from "@/lib/db/usdDisplay";
 import { NavigationProgress } from "@/components/layout/NavigationProgress";
+import { preload } from "react-dom";
 
 const inter = Inter({
   subsets: ["latin"],
@@ -60,6 +61,9 @@ export default async function RootLayout({
   // Cotação do dólar / botão USD-BRL (ver CurrencyProvider). Desligado no
   // admin = { enabled: false } e o site fica só em reais.
   const usd = await getUsdDisplay();
+  // Logos da tela de abertura/carregando baixam primeiro.
+  preload("/z-icon.png", { as: "image", fetchPriority: "high" });
+  preload("/logo-china-imports-compact.png", { as: "image", fetchPriority: "high" });
   return (
     <html lang="pt-BR" className={inter.variable}>
       <body className="bg-dark-bg text-dark-text antialiased min-h-screen">
