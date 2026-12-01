@@ -38,6 +38,11 @@ interface Props {
 export const PublicNavbar = ({ categories, announcements = [], whatsappNumber, whatsappMessage }: Props) => {
   const [scrolled, setScrolled] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  // Com o menu aberto, o botão flutuante do WhatsApp some (o menu tem o seu).
+  useEffect(() => {
+    document.body.toggleAttribute("data-menu-open", menuOpen);
+    return () => document.body.removeAttribute("data-menu-open");
+  }, [menuOpen]);
   const pathname = usePathname();
 
   const itemCount      = useCartStore((s) => s.getItemCount());
@@ -251,7 +256,7 @@ export const PublicNavbar = ({ categories, announcements = [], whatsappNumber, w
                   Explorar
                 </p>
                 <div className="grid grid-cols-2 gap-2.5">
-                  {categoryLinks.map((link, i) => {
+                  {[...categoryLinks].sort((x, y) => Number(y.href === routes.promocoes) - Number(x.href === routes.promocoes)).map((link, i) => {
                     const active = isActive(link.href);
                     const promo = link.href === routes.promocoes;
                     const home = link.href === routes.home;

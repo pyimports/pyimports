@@ -330,3 +330,4 @@ body {
 .menu-drawer { animation: menu-in .28s cubic-bezier(.2,.8,.2,1) both; }
 .menu-drawer .menu-item { animation: menu-in .42s cubic-bezier(.2,.8,.2,1) both; }
 @media (prefers-reduced-motion: reduce) { .menu-drawer, .menu-drawer .menu-item { animation: none; } }
+body[data-menu-open] .wa-float { display: none; }
