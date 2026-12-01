@@ -4,7 +4,11 @@ import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
-import { ShoppingCart, Menu, X, ChevronRight, UserRound } from "lucide-react";
+import {
+  ShoppingCart, Menu, X, ChevronRight, UserRound, Flame, Home, Syringe, FlaskConical, Dna, Package,
+  Star, MessageCircle, ClipboardList, Zap, CreditCard, ShieldCheck,
+} from "lucide-react";
+import { generateStoreWhatsAppLink } from "@/lib/whatsapp";
 import { useCartStore } from "@/store/cart-store";
 import { useCartDrawerStore } from "@/store/cart-drawer-store";
 import { routes } from "@/lib/routes";
@@ -31,7 +35,7 @@ interface Props {
 //   direita; busca e categorias ficam dentro do menu.
 // Altura: 56px no celular (h-14) e 84px no desktop (h-14 + h-7) — o <main>
 // das páginas usa pt-[106px] md:pt-[84px] (no celular o topo tem 2 linhas: 56px + busca).
-export const PublicNavbar = ({ categories, announcements = [] }: Props) => {
+export const PublicNavbar = ({ categories, announcements = [], whatsappNumber, whatsappMessage }: Props) => {
   const [scrolled, setScrolled] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const pathname = usePathname();
@@ -100,25 +104,6 @@ export const PublicNavbar = ({ categories, announcements = [] }: Props) => {
     );
   };
 
-  const mobileLink = (link: { label: string; href: string }) => {
-    const active = isActive(link.href);
-    return (
-      <Link
-        key={link.label}
-        href={link.href}
-        onClick={() => setMenuOpen(false)}
-        className={[
-          "flex items-center justify-between px-4 py-3.5 rounded-xl font-bold uppercase tracking-wide text-sm transition-colors",
-          active
-            ? "bg-accent/10 text-accent border border-accent/20"
-            : "text-dark-text/80 hover:bg-dark-alt hover:text-accent",
-        ].join(" ")}
-      >
-        {link.label}
-        <ChevronRight size={16} className={active ? "text-accent" : "text-muted"} />
-      </Link>
-    );
-  };
 
   return (
     <>
@@ -229,36 +214,115 @@ export const PublicNavbar = ({ categories, announcements = [] }: Props) => {
           alto — este espaçador empurra a página pra baixo na mesma medida. */}
       {showCurrency && <div className="md:hidden h-8" aria-hidden />}
 
-      {/* ── Menu Mobile ── */}
+      {/* ── Menu Mobile: gaveta premium ── */}
       {menuOpen && (
-        <div className={["md:hidden fixed inset-0 z-30 overflow-y-auto", showCurrency ? "pt-[138px]" : "pt-[106px]"].join(" ")}>
-          <div className="fixed inset-0 bg-black/70 backdrop-blur-sm" onClick={() => setMenuOpen(false)} />
+        <div className={["md:hidden fixed inset-0 z-30", showCurrency ? "pt-[138px]" : "pt-[106px]"].join(" ")}>
+          <div className="fixed inset-0 bg-black/75 backdrop-blur-sm animate-fade-in" onClick={() => setMenuOpen(false)} />
 
-          <div className="relative bg-dark-bg border-b border-accent/10 shadow-2xl">
-            <div className="max-w-7xl mx-auto px-4 py-3 space-y-1">
-              {/* Minha conta — primeiro item, em destaque */}
+          <div className="relative h-full overflow-y-auto overscroll-contain bg-gradient-to-b from-[#0b1128] via-dark-bg to-dark-bg border-t border-white/5 menu-drawer">
+            <div className="px-4 pt-4 pb-[calc(env(safe-area-inset-bottom)+24px)] space-y-5">
+
+              {/* Minha conta — moldura vermelho→azul */}
               <Link
                 href="/minha-conta"
                 onClick={() => setMenuOpen(false)}
-                className="flex items-center gap-3 p-3.5 mb-2 rounded-2xl border border-accent/30 bg-gradient-to-r from-accent/15 to-transparent active:bg-accent/20"
+                className="menu-item block rounded-2xl p-[1.5px] bg-gradient-to-r from-[#ff3b3b] via-[#1b2a66] to-[#3b82f6]"
+                style={{ animationDelay: "0ms" }}
               >
-                <span className="w-11 h-11 rounded-full bg-accent text-white flex items-center justify-center flex-shrink-0 shadow-[0_6px_18px_-6px_rgba(59,130,246,0.8)]">
-                  <UserRound size={20} />
+                <span className="flex items-center gap-3 rounded-[15px] bg-[#0b1128] p-3.5 active:bg-[#111a3a]">
+                  <span className="relative w-12 h-12 rounded-full bg-gradient-to-br from-[#ff4747] to-[#3b82f6] p-[2px] flex-shrink-0">
+                    <span className="w-full h-full rounded-full bg-[#0b1128] flex items-center justify-center text-white">
+                      <UserRound size={21} />
+                    </span>
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-[15px] font-extrabold text-white">Minha conta</span>
+                    <span className="block text-xs text-muted">Pedidos, pagamentos e PontosZ</span>
+                  </span>
+                  <span className="w-8 h-8 rounded-full bg-white/5 flex items-center justify-center flex-shrink-0">
+                    <ChevronRight size={17} className="text-white" />
+                  </span>
                 </span>
-                <span className="min-w-0 flex-1">
-                  <span className="block text-sm font-bold text-dark-text">Minha conta</span>
-                  <span className="block text-xs text-muted">Pedidos, pagamentos, dados e PontosZ</span>
-                </span>
-                <ChevronRight size={18} className="text-accent flex-shrink-0" />
               </Link>
 
-              <p className="px-4 pt-1 pb-1.5 text-[11px] font-bold uppercase tracking-wider text-muted/70">
-                Categorias
-              </p>
-              {categoryLinks.map(mobileLink)}
+              {/* Categorias em blocos */}
+              <div>
+                <p className="menu-item px-1 mb-2.5 text-[10.5px] font-bold uppercase tracking-[0.2em] text-muted/80" style={{ animationDelay: "40ms" }}>
+                  Explorar
+                </p>
+                <div className="grid grid-cols-2 gap-2.5">
+                  {categoryLinks.map((link, i) => {
+                    const active = isActive(link.href);
+                    const promo = link.href === routes.promocoes;
+                    const home = link.href === routes.home;
+                    const k = link.label.toLowerCase();
+                    const Icon = promo ? Flame : home ? Home
+                      : k.includes("tirz") ? Syringe
+                      : k.includes("reta") ? FlaskConical
+                      : k.includes("pept") ? Dna : Package;
+                    return (
+                      <Link
+                        key={link.href}
+                        href={link.href}
+                        onClick={() => setMenuOpen(false)}
+                        className={[
+                          "menu-item relative overflow-hidden rounded-2xl p-3.5 min-h-[92px] flex flex-col justify-between border transition-colors",
+                          promo
+                            ? "col-span-2 min-h-[76px] flex-row items-center border-[#ff3b3b]/50 bg-gradient-to-r from-[#e11d24] to-[#7a0b10]"
+                            : active
+                            ? "border-[#3b82f6]/60 bg-[#3b82f6]/10"
+                            : "border-white/[0.07] bg-white/[0.03] active:bg-white/[0.06]",
+                        ].join(" ")}
+                        style={{ animationDelay: `${80 + i * 45}ms` }}
+                      >
+                        {promo && <span className="absolute -right-6 -top-8 w-28 h-28 rounded-full bg-[#ffb3b3]/20 blur-2xl" aria-hidden />}
+                        <span className={[
+                          "w-9 h-9 rounded-xl flex items-center justify-center",
+                          promo ? "bg-white/15 text-white" : active ? "bg-[#3b82f6] text-white" : "bg-white/5 text-[#ff5a5a]",
+                        ].join(" ")}>
+                          <Icon size={18} />
+                        </span>
+                        <span className={promo ? "flex-1 ml-3" : ""}>
+                          <span className={`block font-bold leading-tight ${promo ? "text-[15px] text-white" : "text-[13.5px] text-dark-text"}`}>
+                            {link.label.charAt(0) + link.label.slice(1).toLowerCase()}
+                          </span>
+                          {promo && <span className="block text-[11.5px] text-white/75">Descontos por tempo limitado</span>}
+                        </span>
+                        {promo && <ChevronRight size={18} className="text-white" />}
+                      </Link>
+                    );
+                  })}
+                </div>
+              </div>
 
-              <div className="h-px bg-dark-border my-2" />
-              {siteLinks.map(mobileLink)}
+              {/* Atalhos */}
+              <div className="menu-item grid grid-cols-3 gap-2" style={{ animationDelay: "320ms" }}>
+                {[
+                  { href: "/minha-conta?aba=pedidos", label: "Meus pedidos", Icon: ClipboardList },
+                  { href: routes.avaliacoes, label: "Avaliações", Icon: Star },
+                ].map(({ href, label, Icon }) => (
+                  <Link key={href} href={href} onClick={() => setMenuOpen(false)} className="flex flex-col items-center gap-1.5 py-3 rounded-2xl bg-white/[0.03] border border-white/[0.07] active:bg-white/[0.06]">
+                    <Icon size={18} className="text-[#8fb4ff]" />
+                    <span className="text-[11px] font-semibold text-dark-text/90">{label}</span>
+                  </Link>
+                ))}
+                <a
+                  href={generateStoreWhatsAppLink(whatsappNumber ?? "", whatsappMessage)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex flex-col items-center gap-1.5 py-3 rounded-2xl bg-whatsapp/10 border border-whatsapp/30 active:bg-whatsapp/20"
+                >
+                  <MessageCircle size={18} className="text-whatsapp" />
+                  <span className="text-[11px] font-semibold text-dark-text/90">WhatsApp</span>
+                </a>
+              </div>
+
+              {/* Garantias */}
+              <div className="menu-item flex items-center justify-between gap-2 px-3 py-3 rounded-2xl bg-white/[0.02] border border-white/[0.06] text-[11px] text-muted" style={{ animationDelay: "380ms" }}>
+                <span className="flex items-center gap-1.5"><Zap size={13} className="text-[#ff5a5a]" /> Pix na hora</span>
+                <span className="flex items-center gap-1.5"><CreditCard size={13} className="text-[#ff5a5a]" /> Até 12x</span>
+                <span className="flex items-center gap-1.5"><ShieldCheck size={13} className="text-[#ff5a5a]" /> Discreto</span>
+              </div>
             </div>
           </div>
         </div>
