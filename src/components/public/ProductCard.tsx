@@ -133,7 +133,7 @@ export const ProductCard = ({ product, showCategory = false }: ProductCardProps)
           {showCategory && product.category && (
             <span className="text-[10px] text-muted font-bold uppercase tracking-widest mb-1">{product.category.name}</span>
           )}
-          <h3 className="text-[14px] sm:text-[17px] font-extrabold leading-tight tracking-tight text-dark-text line-clamp-2">
+          <h3 className="w-full text-[14px] sm:text-[17px] font-extrabold leading-tight tracking-tight text-dark-text truncate" title={product.name}>
             {base}
             {dose && <span className="text-[#ff4b4b] whitespace-nowrap"> {dose}</span>}
           </h3>
