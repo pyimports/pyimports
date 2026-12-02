@@ -38,14 +38,19 @@ export default async function HomePage() {
   // Home mostra só os DESTAQUES (marcados com a estrela em Admin → Produtos).
   // Enquanto nenhum estiver marcado, mostra TODOS os produtos ativos pra
   // home não ficar vazia.
+  // As abas de categoria filtram TODOS os produtos ativos (não só os destaques).
   let products: Product[];
+  let allProducts: Product[];
   try {
-    products = await getFeaturedProducts();
-    if (products.length === 0) {
-      products = await dbGetProductsByCategoryIds(categories.map((c) => c.id));
-    }
+    const [featured, all] = await Promise.all([
+      getFeaturedProducts(),
+      dbGetProductsByCategoryIds(categories.map((c) => c.id)),
+    ]);
+    allProducts = all;
+    products = featured.length > 0 ? featured : all;
   } catch {
-    products = mockGetProductsByCategoryIds(categories.map((c) => c.id));
+    allProducts = mockGetProductsByCategoryIds(categories.map((c) => c.id));
+    products = allProducts;
   }
 
   let announcements: Announcement[] = [];
@@ -89,7 +94,7 @@ export default async function HomePage() {
         <div className="pt-8 pb-16">
           <Container>
 
-            <StoreShelf eyebrow="Destaques" title="Produtos em destaque" products={products} categories={categories}/>
+            <StoreShelf eyebrow="Destaques" title="Produtos em destaque" products={products} allProducts={allProducts} categories={categories}/>
           </Container>
         </div>
       </main>

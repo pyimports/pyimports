@@ -10,6 +10,9 @@ interface StoreShelfProps {
   eyebrow: string;
   title: string;
   products: Product[];
+  // Lista completa usada pelas abas de categoria (na home, "Todos" mostra os
+  // destaques e cada categoria mostra todos os produtos dela).
+  allProducts?: Product[];
   categories: Category[];
   viewAllHref?: string;
   // h1 na página "Todos os produtos"; h2 na home
@@ -23,18 +26,19 @@ const ALL = "__all";
 // Vitrine compacta: selo + título com barra vermelha à esquerda, "Ver todos"
 // na mesma linha, e abas de categoria (com contagem) que filtram a grade na
 // hora — sem o título gigante centralizado de antes.
-export function StoreShelf({ eyebrow, title, products, categories, viewAllHref, as = "h2", showTabs = true }: StoreShelfProps) {
+export function StoreShelf({ eyebrow, title, products, allProducts, categories, viewAllHref, as = "h2", showTabs = true }: StoreShelfProps) {
   const [active, setActive] = useState(ALL);
 
   // Todas as categorias do menu, na mesma ordem (as sem produto mostram 0
   // e, ao tocar, "Em breve").
+  const pool = allProducts ?? products;
   const tabs = useMemo(() => {
     const counts = new Map<string, number>();
-    for (const p of products) counts.set(p.category_id, (counts.get(p.category_id) ?? 0) + 1);
+    for (const p of pool) counts.set(p.category_id, (counts.get(p.category_id) ?? 0) + 1);
     return categories.map((c) => ({ id: c.id, label: c.name, count: counts.get(c.id) ?? 0 }));
-  }, [products, categories]);
+  }, [pool, categories]);
 
-  const visible = active === ALL ? products : products.filter((p) => p.category_id === active);
+  const visible = active === ALL ? products : pool.filter((p) => p.category_id === active);
   const Heading = as;
 
   return (
