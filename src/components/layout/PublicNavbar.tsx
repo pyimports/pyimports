@@ -6,7 +6,7 @@ import Image from "next/image";
 import { usePathname } from "next/navigation";
 import {
   ShoppingCart, Menu, X, ChevronRight, UserRound, Flame, Home, Syringe, FlaskConical, Dna, Package,
-  Star, MessageCircle, ClipboardList, Zap, CreditCard, ShieldCheck,
+  Star, MessageCircle, ClipboardList, Zap, CreditCard, ShieldCheck, Sparkles,
 } from "lucide-react";
 import { generateStoreWhatsAppLink } from "@/lib/whatsapp";
 import { useCartStore } from "@/store/cart-store";
@@ -264,7 +264,8 @@ export const PublicNavbar = ({ categories, announcements = [], whatsappNumber, w
                     const Icon = promo ? Flame : home ? Home
                       : k.includes("tirz") ? Syringe
                       : k.includes("reta") ? FlaskConical
-                      : k.includes("pept") ? Dna : Package;
+                      : k.includes("pept") ? Dna
+                      : k.includes("est") ? Sparkles : Package;
                     return (
                       <Link
                         key={link.href}
