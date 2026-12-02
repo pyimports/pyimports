@@ -36,16 +36,16 @@ export default async function HomePage() {
   }
 
   // Home mostra só os DESTAQUES (marcados com a estrela em Admin → Produtos).
-  // Enquanto nenhum estiver marcado, mostra os 8 primeiros do catálogo pra
+  // Enquanto nenhum estiver marcado, mostra TODOS os produtos ativos pra
   // home não ficar vazia.
   let products: Product[];
   try {
     products = await getFeaturedProducts();
     if (products.length === 0) {
-      products = (await dbGetProductsByCategoryIds(categories.map((c) => c.id))).slice(0, 8);
+      products = await dbGetProductsByCategoryIds(categories.map((c) => c.id));
     }
   } catch {
-    products = mockGetProductsByCategoryIds(categories.map((c) => c.id)).slice(0, 8);
+    products = mockGetProductsByCategoryIds(categories.map((c) => c.id));
   }
 
   let announcements: Announcement[] = [];
