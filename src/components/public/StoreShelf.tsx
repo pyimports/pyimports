@@ -26,13 +26,12 @@ const ALL = "__all";
 export function StoreShelf({ eyebrow, title, products, categories, viewAllHref, as = "h2", showTabs = true }: StoreShelfProps) {
   const [active, setActive] = useState(ALL);
 
-  // Só as categorias que têm produto nesta vitrine, na ordem do menu.
+  // Todas as categorias do menu, na mesma ordem (as sem produto mostram 0
+  // e, ao tocar, "Em breve").
   const tabs = useMemo(() => {
     const counts = new Map<string, number>();
     for (const p of products) counts.set(p.category_id, (counts.get(p.category_id) ?? 0) + 1);
-    return categories
-      .filter((c) => counts.has(c.id))
-      .map((c) => ({ id: c.id, label: c.name, count: counts.get(c.id)! }));
+    return categories.map((c) => ({ id: c.id, label: c.name, count: counts.get(c.id) ?? 0 }));
   }, [products, categories]);
 
   const visible = active === ALL ? products : products.filter((p) => p.category_id === active);
@@ -97,7 +96,7 @@ export function StoreShelf({ eyebrow, title, products, categories, viewAllHref, 
         {visible.length === 0 ? (
           <div className="flex flex-col items-center gap-2 py-16 text-center">
             <PackageSearch size={36} className="text-muted" />
-            <p className="text-sm font-semibold text-dark-text">Sem produtos disponíveis</p>
+            <p className="text-sm font-semibold text-dark-text">{active === ALL ? "Sem produtos disponíveis" : "Em breve"}</p>
             <p className="text-xs text-muted">Novos produtos serão adicionados em breve.</p>
           </div>
         ) : (
