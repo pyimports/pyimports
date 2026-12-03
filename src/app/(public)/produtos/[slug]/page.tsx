@@ -93,11 +93,11 @@ export default async function ProdutoPage({ params }: Props) {
                 {specs.length > 0 && (
                   <>
                     <SectionTitle icon={<ListChecks size={16} />} eyebrow="Ficha técnica" title="Especificações" />
-                    <dl className="mt-5 grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    <dl className="mt-5 grid grid-cols-2 gap-2 sm:gap-2.5">
                       {specs.map((spec, i) => (
-                        <div key={i} className="rounded-2xl border border-white/[0.06] bg-white/[0.025] px-4 py-3">
+                        <div key={i} className="rounded-2xl border border-white/[0.06] bg-white/[0.025] px-3 py-2.5 sm:px-4 sm:py-3">
                           <dt className="text-[10px] font-bold uppercase tracking-[0.16em] text-muted">{spec.label}</dt>
-                          <dd className="mt-1 text-[14px] font-semibold text-white leading-snug">{spec.value}</dd>
+                          <dd className="mt-1 text-[13px] sm:text-[14px] font-semibold text-white leading-snug">{spec.value}</dd>
                         </div>
                       ))}
                     </dl>
