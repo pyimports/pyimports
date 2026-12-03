@@ -20,9 +20,13 @@ interface ProductCardProps {
 // "Tirzepatida 60 mg" → { base: "Tirzepatida", dose: "60 mg" } — a dosagem
 // ganha destaque em vermelho. Sem dosagem no nome, mostra o nome inteiro.
 function splitDose(name: string): { base: string; dose: string | null } {
-  const m = name.match(/^(.*?)[\s-]*(\d+(?:[.,]\d+)?\s?(?:mg|mcg|ml|ui|iu|g))\s*$/i);
-  if (!m || !m[1].trim()) return { base: name, dose: null };
-  return { base: m[1].trim(), dose: m[2].replace(/(\d)(mg|mcg|ml|ui|iu|g)$/i, "$1 $2") };
+  const m = name.match(/^(.*?)[\s-]*(\d+(?:[.,]\d+)?\s?(?:mg|mcg|ml|ui|iu|u|g))\s*$/i);
+  if (!m || !m[1].trim()) {
+    // "Sculptra (2 frascos)" → o que está entre parênteses no fim também fica em vermelho
+    const p = name.match(/^(.*?)\s*\(([^)]+)\)\s*$/);
+    return p && p[1].trim() ? { base: p[1].trim(), dose: p[2].trim() } : { base: name, dose: null };
+  }
+  return { base: m[1].trim(), dose: m[2].replace(/(\d)(mg|mcg|ml|ui|iu|u|g)$/i, "$1 $2") };
 }
 
 // Caixa do produto (estilo "moldura vermelho → azul"): só a foto, o nome com
