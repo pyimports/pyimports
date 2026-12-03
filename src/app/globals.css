@@ -408,3 +408,23 @@ body:has(.admin-main) {
 @media (max-width: 1023px) {
   body[data-buybar] .wa-float { bottom: calc(env(safe-area-inset-bottom) + 92px); transition: bottom .3s ease; }
 }
+
+/* Cronômetro premium do card — vermelho com brilho branco passando */
+.promo-timer {
+  position: relative; overflow: hidden; isolation: isolate;
+  background: linear-gradient(135deg, #ff4141 0%, #e11d24 45%, #9e0f14 100%);
+  box-shadow: 0 0 0 1px rgba(255,255,255,.55), 0 0 0 3px rgba(255,59,59,.25),
+              0 6px 18px -4px rgba(225,29,36,.75), inset 0 1px 0 rgba(255,255,255,.45);
+  text-shadow: 0 1px 2px rgba(0,0,0,.35);
+}
+.promo-timer::before { /* reflexo de vidro na metade de cima */
+  content: ""; position: absolute; inset: 0 0 50% 0; z-index: -1;
+  background: linear-gradient(to bottom, rgba(255,255,255,.28), rgba(255,255,255,0));
+}
+.promo-timer::after { /* faixa de luz que atravessa */
+  content: ""; position: absolute; top: -50%; bottom: -50%; left: -40%; width: 30%; z-index: -1;
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,.75), transparent);
+  transform: skewX(-20deg); animation: promo-sheen 3.2s ease-in-out infinite;
+}
+@keyframes promo-sheen { 0%, 55% { left: -40%; } 100% { left: 140%; } }
+@media (prefers-reduced-motion: reduce) { .promo-timer::after { animation: none; display: none; } }

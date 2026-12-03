@@ -32,16 +32,17 @@ export function PromotionCountdown({ endsAt, className = "" }: PromotionCountdow
 
   const urgent = parts.totalMs < URGENT_THRESHOLD_MS;
 
+  // Vermelho premium com brilho branco passando (.promo-timer no globals.css);
+  // na última 24h o relógio pulsa pra dar urgência.
   return (
     <div
-      className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1 text-[10.5px] font-bold shadow-[0_1px_6px_rgba(0,0,0,0.25)] ${
-        urgent
-          ? "bg-white border border-danger/40 text-danger"
-          : "bg-white border border-warning/40 text-warning"
-      } ${className}`}
+      className={`promo-timer inline-flex items-center gap-1.5 whitespace-nowrap rounded-full pl-2 pr-3 py-[5px] text-white text-[10.5px] sm:text-[11.5px] font-extrabold tracking-[0.02em] ${className}`}
     >
-      <Clock size={11} />
-      Encerra em {formatPromotionCountdown(parts)}
+      <span className="flex items-center justify-center w-[18px] h-[18px] rounded-full bg-white/20 ring-1 ring-white/60">
+        <Clock size={11} strokeWidth={2.75} className={urgent ? "animate-pulse" : ""} />
+      </span>
+      <span className="uppercase text-[9px] sm:text-[9.5px] tracking-[0.14em] text-white/85">Encerra em</span>
+      <span className="tabular-nums">{formatPromotionCountdown(parts)}</span>
     </div>
   );
 }

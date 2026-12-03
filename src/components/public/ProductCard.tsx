@@ -95,7 +95,7 @@ export const ProductCard = ({ product, showCategory = false }: ProductCardProps)
 
           {/* Cronômetro da promoção */}
           {hasDiscount && product.promotional_ends_at && (
-            <div className={`absolute left-1/2 -translate-x-1/2 z-20 pointer-events-none ${product.show_illustrative_badge ? "bottom-10" : "bottom-2.5"}`}>
+            <div className={`absolute left-1/2 -translate-x-1/2 z-20 pointer-events-none ${product.show_illustrative_badge ? "bottom-9" : "bottom-1"}`}>
               <PromotionCountdown endsAt={product.promotional_ends_at} />
             </div>
           )}
