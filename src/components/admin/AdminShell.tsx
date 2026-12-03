@@ -17,10 +17,12 @@ interface AdminShellProps {
 // (AdminMobileNav). No celular quem rola é a PÁGINA (não uma caixa com
 // overflow): o Safari do iPhone deixava de desenhar o conteúdo de baixo
 // quando a rolagem era dentro de um container com elementos fixos por cima.
+// No computador o painel fica preso na tela (fixed inset-0): com 100dvh o
+// Chrome errava a altura depois de mudar o zoom e cortava o painel na metade.
 export const AdminShell = ({ children, adminName, adminEmail, adminRole, pendingProofs = 0 }: AdminShellProps) => {
   return (
     <BreadcrumbProvider>
-      <div className="flex min-h-[100dvh] lg:h-[100dvh] bg-dark-bg lg:overflow-hidden">
+      <div className="flex min-h-[100dvh] bg-dark-bg lg:fixed lg:inset-0 lg:min-h-0 lg:overflow-hidden">
         <div className="hidden lg:flex">
           <AdminSidebar />
         </div>
