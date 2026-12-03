@@ -56,7 +56,7 @@ export const ProductCard = ({ product, showCategory = false }: ProductCardProps)
     >
       <div className="h-full rounded-[20px] overflow-hidden bg-[#0a0f24] flex flex-col">
         {/* Foto quadrada */}
-        <div className="relative aspect-square overflow-hidden bg-dark-alt">
+        <div className="@container relative aspect-square overflow-hidden bg-dark-alt">
           {product.badge_image_url && (
             <ProductBadge
               url={product.badge_image_url}

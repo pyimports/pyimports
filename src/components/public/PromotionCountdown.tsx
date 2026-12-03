@@ -34,16 +34,21 @@ export function PromotionCountdown({ endsAt, className = "" }: PromotionCountdow
 
   // Vermelho premium com brilho branco passando (.promo-timer no globals.css);
   // raio de "oferta relâmpago", que pisca na última 24h.
+  // Tamanho pela largura da FOTO do card (@container no ProductCard), não da
+  // tela: card estreito → "Relâmpago"; médio/largo → "OFERTA RELÂMPAGO".
   return (
     <div
-      className={`promo-timer inline-flex items-center whitespace-nowrap rounded-full px-2.5 sm:px-3 py-[5px] gap-1 sm:gap-1.5 text-white text-[9.5px] sm:text-[11.5px] font-extrabold ${className}`}
+      className={`promo-timer inline-flex items-center whitespace-nowrap rounded-full px-2.5 @min-[270px]:px-3 py-[5px] gap-1 @min-[230px]:gap-1.5 text-white text-[9.5px] @min-[230px]:text-[10.5px] @min-[270px]:text-[11.5px] font-extrabold ${className}`}
     >
       <Zap
         strokeWidth={2.5}
-        className={`flex-shrink-0 w-3 h-3 sm:w-[13px] sm:h-[13px] fill-white/25 drop-shadow-[0_0_4px_rgba(255,255,255,0.7)] ${urgent ? "animate-pulse" : ""}`}
+        className={`flex-shrink-0 w-3 h-3 @min-[270px]:w-[13px] @min-[270px]:h-[13px] fill-white/25 drop-shadow-[0_0_4px_rgba(255,255,255,0.7)] ${urgent ? "animate-pulse" : ""}`}
       />
-      <span className="text-[8.5px] font-bold text-white/85 sm:uppercase sm:text-[9.5px] sm:tracking-[0.1em]"><span className="sm:hidden">Relâmpago</span><span className="hidden sm:inline">Oferta relâmpago</span></span>
-      <span aria-hidden className="w-px h-2.5 sm:h-3 bg-white/45" />
+      <span className="font-bold text-white/85">
+        <span className="text-[8.5px] @min-[230px]:hidden">Relâmpago</span>
+        <span className="hidden @min-[230px]:inline uppercase text-[8px] tracking-[0.06em] @min-[270px]:text-[9.5px] @min-[270px]:tracking-[0.1em]">Oferta relâmpago</span>
+      </span>
+      <span aria-hidden className="w-px h-2.5 @min-[270px]:h-3 bg-white/45" />
       <span className="tabular-nums">{formatPromotionCountdown(parts)}</span>
     </div>
   );
