@@ -19,7 +19,7 @@ interface ProductCardProps {
 
 // "Tirzepatida 60 mg" → { base: "Tirzepatida", dose: "60 mg" } — a dosagem
 // ganha destaque em vermelho. Sem dosagem no nome, mostra o nome inteiro.
-function splitDose(name: string): { base: string; dose: string | null } {
+export function splitDose(name: string): { base: string; dose: string | null } {
   const m = name.match(/^(.*?)[\s-]*(\d+(?:[.,]\d+)?\s?(?:mg|mcg|ml|ui|iu|u|g))\s*$/i);
   if (!m || !m[1].trim()) {
     // "Sculptra (2 frascos)" → o que está entre parênteses no fim também fica em vermelho

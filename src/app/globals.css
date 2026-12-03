@@ -403,3 +403,8 @@ body:has(.admin-main) {
 .nav-loader__brand { width: min(210px, 56vw); height: auto; display: block; }
 .nav-loader__panel { gap: 18px; padding: 24px 30px 22px; }
 .boot-splash { gap: 22px; }
+
+/* PDP: barra fixa de compra no celular empurra o botão do WhatsApp pra cima */
+@media (max-width: 1023px) {
+  body[data-buybar] .wa-float { bottom: calc(env(safe-area-inset-bottom) + 92px); transition: bottom .3s ease; }
+}

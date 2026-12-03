@@ -1,10 +1,10 @@
 "use client";
 
 import React, { useState } from "react";
-import { Package, CheckCircle2 } from "lucide-react";
+import { FlaskConical, Pill, Syringe, Award } from "lucide-react";
 import { ProductGallery } from "@/components/public/ProductGallery";
 import { ProductClientSection } from "@/components/public/ProductClientSection";
-import { Badge } from "@/components/common/Badge";
+import { splitDose } from "@/components/public/ProductCard";
 import { AVAILABILITY_LABELS } from "@/types";
 import { hasLiveDiscount } from "@/lib/pricing";
 import type { Product, ProductVariant, ProductMedia } from "@/types";
@@ -25,9 +25,7 @@ export function ProductPdpClient({ product }: Props) {
   const hasVariants = variants.length > 0;
 
   const [selectedVariantId, setSelectedVariantId] = useState<string | undefined>(variants[0]?.id);
-  // Nenhum tamanho pré-selecionado — o cliente precisa escolher de propósito
-  // antes de comprar, em vez de herdar o primeiro tamanho disponível sem ter
-  // clicado em nada.
+  // Nenhum tamanho pré-selecionado — o cliente precisa escolher de propósito.
   const [selectedSizeId, setSelectedSizeId] = useState<string | undefined>(undefined);
 
   const selectedVariant = variants.find((v) => v.id === selectedVariantId);
@@ -35,11 +33,9 @@ export function ProductPdpClient({ product }: Props) {
 
   const handleSelectVariant = (v: ProductVariant) => {
     setSelectedVariantId(v.id);
-    // Tamanhos diferem por cor — trocar de cor sempre volta a exigir escolha.
     setSelectedSizeId(undefined);
   };
 
-  // Galeria: fotos da cor selecionada, ou as fotos do produto (legado/sem variação)
   const galleryMedia: ProductMedia[] = hasVariants && selectedVariant
     ? selectedVariant.media.map((m) => ({
         id:            m.id,
@@ -53,74 +49,93 @@ export function ProductPdpClient({ product }: Props) {
     : (product.media ?? []);
 
   const colorSoldOut = !!selectedVariant && activeSizes(selectedVariant).every((s) => s.stock <= 0);
-  // Disponibilidade da COR selecionada (independe de já ter escolhido
-  // tamanho) — evita mostrar "Esgotado" só porque o cliente ainda não clicou
-  // em nenhum tamanho.
   const isAvailable = hasVariants
     ? !colorSoldOut
     : product.availability !== "out_of_stock";
 
-  return (
-    <div className="grid grid-cols-1 lg:grid-cols-2 gap-14 mb-20">
+  // Nome com a dose em vermelho (igual ao card) + destaques das especificações
+  const { base, dose } = splitDose(product.name);
+  const spec = (re: RegExp) => product.specifications?.find((x) => re.test(x.label))?.value;
+  const brand = spec(/^(marca|fabricante)/i);
+  const highlights = [
+    { Icon: FlaskConical, label: "Dosagem", value: spec(/^(dosagem|ativos)/i) ?? dose ?? undefined },
+    { Icon: Pill, label: "Apresentação", value: spec(/^apresenta/i) },
+    { Icon: Syringe, label: "Uso", value: spec(/^(via|uso)/i) },
+  ].filter((h): h is { Icon: typeof Pill; label: string; value: string } => !!h.value);
 
-      {/* Gallery — key força reset do índice de imagem ao trocar de cor */}
-      <div>
+  const discountPct = hasLiveDiscount(product)
+    ? Math.round(((product.price_pix - product.price_promotional!) / product.price_pix) * 100)
+    : 0;
+
+  return (
+    <div className="grid grid-cols-1 lg:grid-cols-[1.05fr_1fr] gap-8 lg:gap-14 mb-14 lg:mb-20 items-start">
+
+      {/* Galeria — key força reset do índice de imagem ao trocar de cor */}
+      <div className="lg:sticky lg:top-28">
         <ProductGallery key={selectedVariant?.id ?? "legacy"} media={galleryMedia} productName={product.name} />
       </div>
 
-      {/* Info */}
+      {/* Informações */}
       <div className="space-y-6">
         <div className="flex items-center gap-2 flex-wrap">
           {product.category && (
-            <span className="eyebrow-label">{product.category.name}</span>
+            <span className="inline-flex items-center h-7 px-3 rounded-full bg-[#e11d24]/10 border border-[#ff3b3b]/35 text-[10.5px] font-bold uppercase tracking-[0.16em] text-[#ff6b6b]">
+              {product.category.name}
+            </span>
           )}
-          {product.is_featured && <Badge variant="gold" label="Destaque" />}
-          {hasLiveDiscount(product) && (
-            <Badge
-              variant="discount"
-              label={`${Math.round(
-                ((product.price_pix - product.price_promotional!) / product.price_pix) * 100
-              )}% OFF`}
-            />
+          {brand && (
+            <span className="inline-flex items-center gap-1.5 h-7 px-3 rounded-full bg-white/[0.05] border border-white/10 text-[10.5px] font-bold uppercase tracking-[0.16em] text-[#c9d2ef]">
+              <Award size={12} className="text-[#8fb4ff]" /> {brand}
+            </span>
+          )}
+          {discountPct > 0 && (
+            <span className="inline-flex items-center h-7 px-3 rounded-full bg-white text-danger text-[11px] font-extrabold">
+              {discountPct}% OFF
+            </span>
           )}
         </div>
 
         <div>
-          <h1 className="text-2xl md:text-4xl font-bold text-dark-text mb-3 leading-tight tracking-tight">
-            {product.name}
+          <h1 className="text-[30px] leading-[1.08] sm:text-[40px] lg:text-[46px] font-extrabold text-white tracking-tight">
+            {base}
+            {dose && <span className="text-[#ff4b4b] whitespace-nowrap"> {dose}</span>}
           </h1>
-          <div className="flex items-center gap-3 text-xs text-muted flex-wrap">
-            {hasVariants ? (
-              <span className={isAvailable ? "text-success font-semibold" : "text-danger font-semibold"}>
-                {isAvailable ? "Em estoque" : "Esgotado"}
+          <div className="mt-3 flex items-center gap-2.5 text-[13px] flex-wrap">
+            <span className={["inline-flex items-center gap-2 font-semibold", isAvailable ? "text-[#4ade80]" : "text-danger"].join(" ")}>
+              <span className="relative flex w-2 h-2">
+                {isAvailable && <span className="absolute inset-0 rounded-full bg-[#4ade80] animate-ping opacity-60" />}
+                <span className={["relative w-2 h-2 rounded-full", isAvailable ? "bg-[#4ade80]" : "bg-danger"].join(" ")} />
               </span>
-            ) : (
-              <>
-                <span className={isAvailable ? "text-success font-semibold" : "text-danger font-semibold"}>
-                  {AVAILABILITY_LABELS[product.availability]}
-                </span>
-                {product.track_stock && product.stock !== null && product.stock > 0 && product.stock <= 5 && (
-                  <>
-                    <span className="text-dark-border">·</span>
-                    <span className="text-warning font-semibold">Apenas {product.stock} restantes</span>
-                  </>
-                )}
-              </>
+              {hasVariants ? (isAvailable ? "Em estoque" : "Esgotado") : AVAILABILITY_LABELS[product.availability]}
+            </span>
+            {!hasVariants && product.track_stock && product.stock !== null && product.stock > 0 && product.stock <= 5 && (
+              <span className="text-warning font-semibold">· Apenas {product.stock} restantes</span>
             )}
           </div>
         </div>
 
-        <p className="text-muted leading-relaxed text-sm">{product.short_description}</p>
+        {product.short_description && (
+          <p className="text-[15px] text-[#aab4d4] leading-relaxed">{product.short_description}</p>
+        )}
+
+        {highlights.length > 0 && (
+          <div className={["grid gap-2 sm:gap-3", highlights.length === 3 ? "grid-cols-3" : highlights.length === 2 ? "grid-cols-2" : "grid-cols-1"].join(" ")}>
+            {highlights.map(({ Icon, label, value }) => (
+              <div key={label} className="rounded-2xl border border-white/[0.08] bg-gradient-to-b from-white/[0.05] to-white/[0.01] px-2.5 py-3 sm:p-3.5 text-center">
+                <Icon size={17} className="mx-auto text-[#ff5a5a]" />
+                <p className="mt-1.5 text-[9.5px] sm:text-[10px] font-bold uppercase tracking-[0.14em] text-muted">{label}</p>
+                <p className="mt-0.5 text-[12px] sm:text-[13px] font-bold text-white leading-tight line-clamp-2">{value}</p>
+              </div>
+            ))}
+          </div>
+        )}
 
         {hasVariants && (
-          <div className="space-y-5 border-t border-b border-dark-border/60 py-5">
-            {/* Seletor de cor — só faz sentido mostrar quando há mais de uma
-                cor pra escolher; com 1 variante só (produto "tamanho único"),
-                não há nada pra selecionar aqui. */}
+          <div className="space-y-5 rounded-2xl border border-white/[0.08] bg-white/[0.02] p-4">
             {variants.length > 1 && (
               <div>
                 <p className="text-xs font-medium text-dark-text mb-2.5">
-                  Cor selecionada: <span className="text-accent font-semibold">{selectedVariant?.color_name}</span>
+                  Cor selecionada: <span className="text-[#ff6b6b] font-semibold">{selectedVariant?.color_name}</span>
                 </p>
                 <div className="flex items-center gap-2.5 flex-wrap">
                   {variants.map((v) => (
@@ -132,9 +147,7 @@ export function ProductPdpClient({ product }: Props) {
                       aria-label={`Cor ${v.color_name}`}
                       className={[
                         "w-9 h-9 rounded-full border-2 transition-all duration-150",
-                        v.id === selectedVariantId
-                          ? "border-accent scale-110 shadow-[0_0_0_3px_rgba(59, 130, 246,0.25)]"
-                          : "border-dark-border hover:border-accent/50",
+                        v.id === selectedVariantId ? "border-[#ff3b3b] scale-110" : "border-dark-border hover:border-[#ff3b3b]/50",
                       ].join(" ")}
                       style={{ backgroundColor: v.color_hex }}
                     />
@@ -143,13 +156,12 @@ export function ProductPdpClient({ product }: Props) {
               </div>
             )}
 
-            {/* Seletor de tamanho */}
             <div>
               <p className="text-xs font-medium text-dark-text mb-2.5">
                 {colorSoldOut
                   ? (variants.length > 1 ? "Cor esgotada" : "Esgotado")
                   : selectedSize
-                  ? <>Tamanho selecionado: <span className="text-accent font-semibold">{selectedSize.size}</span></>
+                  ? <>Tamanho selecionado: <span className="text-[#ff6b6b] font-semibold">{selectedSize.size}</span></>
                   : "Selecione um tamanho"}
               </p>
               {!colorSoldOut && (
@@ -161,12 +173,12 @@ export function ProductPdpClient({ product }: Props) {
                       disabled={s.stock <= 0}
                       onClick={() => setSelectedSizeId(s.id)}
                       className={[
-                        "min-w-[44px] h-10 px-3 rounded-lg border text-sm font-medium transition-all duration-150",
+                        "min-w-[44px] h-10 px-3 rounded-xl border text-sm font-semibold transition-all duration-150",
                         s.stock <= 0
                           ? "border-dark-border text-muted/40 line-through cursor-not-allowed"
                           : s.id === selectedSizeId
-                          ? "border-accent bg-accent/10 text-accent"
-                          : "border-dark-border text-dark-text hover:border-accent/50",
+                          ? "border-[#ff3b3b] bg-[#e11d24]/15 text-white"
+                          : "border-dark-border text-dark-text hover:border-[#ff3b3b]/50",
                       ].join(" ")}
                     >
                       {s.size}
@@ -175,9 +187,7 @@ export function ProductPdpClient({ product }: Props) {
                 </div>
               )}
               {!colorSoldOut && selectedSize && (
-                <p className="text-xs text-muted mt-2">
-                  Estoque disponível: {selectedSize.stock} unidades
-                </p>
+                <p className="text-xs text-muted mt-2">Estoque disponível: {selectedSize.stock} unidades</p>
               )}
             </div>
           </div>
@@ -189,20 +199,7 @@ export function ProductPdpClient({ product }: Props) {
           selectedSize={selectedSize}
           colorSoldOut={colorSoldOut}
         />
-
-        {/* Trust badges */}
-        <div className="flex items-center gap-4 pt-2 border-t border-dark-border/60">
-          <div className="flex items-center gap-1.5 text-xs text-muted">
-            <Package size={13} className="text-accent" />
-            <span>Entrega discreta</span>
-          </div>
-          <div className="flex items-center gap-1.5 text-xs text-muted">
-            <CheckCircle2 size={13} className="text-success" />
-            <span>Qualidade garantida</span>
-          </div>
-        </div>
       </div>
-
     </div>
   );
 }
