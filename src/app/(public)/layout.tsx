@@ -43,6 +43,7 @@ export default async function PublicLayout({
 
   return (
     <>
+      <div aria-hidden className="site-grid" />
       <PublicNavbar
         categories={categories}
         announcements={announcements}
