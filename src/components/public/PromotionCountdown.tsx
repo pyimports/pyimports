@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { Clock } from "lucide-react";
+import { Clock, Timer } from "lucide-react";
 import { getPromotionCountdown, formatPromotionCountdown } from "@/lib/promotion";
 
 // Vermelho quando falta menos de 1 dia (urgência), âmbar no resto do tempo —
@@ -36,12 +36,14 @@ export function PromotionCountdown({ endsAt, className = "" }: PromotionCountdow
   // na última 24h o relógio pulsa pra dar urgência.
   return (
     <div
-      className={`promo-timer inline-flex items-center gap-1.5 whitespace-nowrap rounded-full pl-1.5 pr-2.5 sm:pl-2 sm:pr-3 py-[5px] gap-1 sm:gap-1.5 text-white text-[9.5px] sm:text-[11.5px] font-extrabold ${className}`}
+      className={`promo-timer inline-flex items-center whitespace-nowrap rounded-full px-2.5 sm:px-3 py-[5px] gap-1 sm:gap-1.5 text-white text-[9.5px] sm:text-[11.5px] font-extrabold ${className}`}
     >
-      <span className="flex-shrink-0 flex items-center justify-center w-4 h-4 sm:w-[18px] sm:h-[18px] rounded-full bg-white/20 ring-1 ring-white/60">
-        <Clock size={10} strokeWidth={2.75} className={urgent ? "animate-pulse" : ""} />
-      </span>
+      <Timer
+        strokeWidth={2.5}
+        className={`flex-shrink-0 w-3 h-3 sm:w-[13px] sm:h-[13px] drop-shadow-[0_0_4px_rgba(255,255,255,0.7)] ${urgent ? "animate-pulse" : ""}`}
+      />
       <span className="text-[8.5px] font-bold text-white/85 sm:uppercase sm:text-[9.5px] sm:tracking-[0.14em]">Encerra em</span>
+      <span aria-hidden className="w-px h-2.5 sm:h-3 bg-white/45" />
       <span className="tabular-nums">{formatPromotionCountdown(parts)}</span>
     </div>
   );
