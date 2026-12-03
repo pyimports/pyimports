@@ -67,7 +67,7 @@ export default async function CategoriaPage({ params }: Props) {
   }
 
   return (
-    <div className="pt-6 pb-16 sm:pt-10">
+    <div className="pt-4 pb-16 sm:pt-6">
       <Container>
 
         <CategoryHero
@@ -79,7 +79,7 @@ export default async function CategoriaPage({ params }: Props) {
           images={products.map((p) => p.media?.find((m) => m.is_main && m.type === "image")?.url ?? "")}
         />
 
-        <div className="h-10 sm:h-14" />
+        <div className="h-5 sm:h-7" />
 
         <ProductShowcase products={products} filterCategories={children.length > 1 ? children : []} />
 

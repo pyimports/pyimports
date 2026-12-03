@@ -21,20 +21,20 @@ export default async function PromocoesPage() {
   const products = candidates.filter((p) => hasLiveDiscount(p));
 
   return (
-    <div className="pt-6 pb-16 sm:pt-10">
+    <div className="pt-4 pb-16 sm:pt-6">
       <Container>
 
         <CategoryHero
           title="Promoções"
           eyebrow="Ofertas por tempo limitado"
-          icon={<BadgePercent size={12} strokeWidth={2.5} />}
+          icon={<BadgePercent size={15} strokeWidth={2.25} />}
           description="Descontos reais, por tempo limitado. Quando o cronômetro zera, o preço volta ao normal."
           count={products.length}
           countLabel="em promoção agora"
           images={products.map((p) => p.media?.find((m) => m.is_main && m.type === "image")?.url ?? "")}
         />
 
-        <div className="h-10 sm:h-14" />
+        <div className="h-5 sm:h-7" />
 
         {products.length === 0 ? (
           <EmptyState
