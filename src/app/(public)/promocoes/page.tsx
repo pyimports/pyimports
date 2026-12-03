@@ -1,12 +1,11 @@
 import type { Metadata } from "next";
-import Link from "next/link";
-import { ChevronRight } from "lucide-react";
+import { BadgePercent } from "lucide-react";
+import { CategoryHero } from "@/components/public/CategoryHero";
 import { ProductCard } from "@/components/public/ProductCard";
 import { Container } from "@/components/common/SectionHeader";
 import { EmptyState } from "@/components/common/EmptyState";
 import { getPromotionalProducts } from "@/lib/db/products";
 import { hasLiveDiscount } from "@/lib/pricing";
-import { routes } from "@/lib/routes";
 
 export const metadata: Metadata = { title: "Promoções" };
 
@@ -22,24 +21,20 @@ export default async function PromocoesPage() {
   const products = candidates.filter((p) => hasLiveDiscount(p));
 
   return (
-    <div className="py-16">
+    <div className="pt-6 pb-16 sm:pt-10">
       <Container>
 
-        {/* Breadcrumb */}
-        <nav className="flex items-center gap-1.5 text-xs text-muted mb-10 flex-wrap">
-          <Link href={routes.home} className="hover:text-accent transition-colors">Início</Link>
-          <ChevronRight size={12} className="text-muted/50" />
-          <span className="text-dark-text/80 font-medium">Promoções</span>
-        </nav>
+        <CategoryHero
+          title="Promoções"
+          eyebrow="Ofertas por tempo limitado"
+          icon={<BadgePercent size={12} strokeWidth={2.5} />}
+          description="Descontos reais, por tempo limitado. Quando o cronômetro zera, o preço volta ao normal."
+          count={products.length}
+          countLabel="em promoção agora"
+          images={products.map((p) => p.media?.find((m) => m.is_main && m.type === "image")?.url ?? "")}
+        />
 
-        <div className="mb-4 text-center">
-          <h1 className="text-3xl md:text-5xl font-bold text-dark-text mb-2 tracking-tight">Promoções</h1>
-          <p className="text-sm text-muted/70">
-            {products.length} produto{products.length !== 1 ? "s" : ""} em promoção agora
-          </p>
-        </div>
-
-        <div className="divider-gold my-10" />
+        <div className="h-10 sm:h-14" />
 
         {products.length === 0 ? (
           <EmptyState
