@@ -62,9 +62,9 @@ export function CategoryHero({ title, eyebrow, icon, description, count, countLa
           )}
 
           {/* Contador com miniaturas */}
-          <div className="mt-6 inline-flex items-center gap-3 h-12 pl-2 pr-5 rounded-full bg-white/[0.04] border border-white/10 backdrop-blur-md">
+          <div className="mt-6 inline-flex max-w-full items-center gap-3 h-12 pl-2 pr-4 sm:pr-5 rounded-full bg-white/[0.04] border border-white/10 backdrop-blur-md">
             {thumbs.length > 0 && (
-              <span className="flex -space-x-2.5">
+              <span className="flex flex-shrink-0 -space-x-2.5">
                 {thumbs.map((src, i) => (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img
@@ -77,7 +77,7 @@ export function CategoryHero({ title, eyebrow, icon, description, count, countLa
                 ))}
               </span>
             )}
-            <span className="text-[13.5px] text-[#c9d2ef] whitespace-nowrap">
+            <span className="text-[13px] sm:text-[13.5px] text-[#c9d2ef] whitespace-nowrap">
               <b className="text-white font-extrabold tabular-nums">{count}</b>{" "}
               produto{count !== 1 ? "s" : ""} {countLabel}
             </span>
