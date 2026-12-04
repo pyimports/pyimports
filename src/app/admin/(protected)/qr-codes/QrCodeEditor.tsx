@@ -117,7 +117,12 @@ function ImagePicker({ value, onChange, kind, label, contain = false }: {
         type="file"
         accept="image/png,image/jpeg,image/webp"
         className="hidden"
-        onChange={(e) => { const f = e.target.files?.[0]; if (f) upload(f); e.target.value = ""; }}
+        onChange={(e) => {
+          const input = e.currentTarget;
+          const f = input.files?.[0];
+          // limpa o campo só depois do envio (permite reenviar o mesmo arquivo)
+          if (f) upload(f).finally(() => { input.value = ""; });
+        }}
       />
     </div>
   );
