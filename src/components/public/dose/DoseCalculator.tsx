@@ -155,6 +155,7 @@ function SyringeGraphic({ units, capacity }: { units: number; capacity: number }
   const ease = "cubic-bezier(.22,.9,.24,1)";
   const t = `.6s ${ease}`;
   const liquidW = Math.max(fx - x0, 0);
+  const thumbX = x1 + 30 + fill * 58;      // botão do êmbolo (sempre dentro do desenho)
 
   return (
     <svg viewBox="0 0 420 128" className="w-full overflow-hidden" role="img" aria-label={`Seringa preenchida até ${fmt(units, 1)} unidades`}>
@@ -269,9 +270,13 @@ function SyringeGraphic({ units, capacity }: { units: number; capacity: number }
         {[3.5, 7, 10.5].map((d) => (
           <line key={d} x1={x0 + d} y1={yT + 3} x2={x0 + d} y2={yB - 3} stroke="#ff4b4b" strokeOpacity={d === 3.5 ? 0.9 : 0.35} strokeWidth={d === 3.5 ? 1.4 : 0.8} />
         ))}
-        <rect x={x0 + 12} y={cy - 5} width={w + 34} height="10" rx="2" fill="url(#sx-rod)" />
-        <rect x={x0 + 12} y={cy - 4} width={w + 34} height="1.4" fill="#fff" opacity=".18" />
-        <rect x={x0 + w + 44} y={yT - 8} width="8" height={h + 16} rx="3.5" fill="url(#sx-rod)" stroke="rgba(255,255,255,.18)" strokeWidth=".8" />
+      </g>
+      {/* haste + botão: o botão anda menos que a borracha pra ficar sempre à vista */}
+      <rect x={fx + 12} y={cy - 5} width={thumbX - fx - 12} height="10" rx="2" fill="url(#sx-rod)" style={{ transition: `x ${t}, width ${t}` }} />
+      <rect x={fx + 12} y={cy - 4} width={thumbX - fx - 12} height="1.4" fill="#fff" opacity=".18" style={{ transition: `x ${t}, width ${t}` }} />
+      <g style={{ transform: `translateX(${thumbX}px)`, transition: `transform ${t}` }}>
+        <rect x="0" y={yT - 10} width="8" height={h + 20} rx="3.5" fill="url(#sx-rod)" stroke="rgba(255,255,255,.22)" strokeWidth=".8" />
+        <rect x="1.5" y={yT - 7} width="1.6" height={h + 14} rx=".8" fill="#fff" opacity=".2" />
       </g>
 
       {/* abas de apoio dos dedos */}
