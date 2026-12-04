@@ -132,7 +132,7 @@ function PhonePreview({ children }: { children: React.ReactNode }) {
         <div className="absolute left-1/2 top-[18px] z-20 h-[18px] w-[86px] -translate-x-1/2 rounded-full bg-black" />
         <div className="relative overflow-hidden rounded-[32px] bg-[#060a1a]" style={{ height: 600 * SCALE + 80 }}>
           <div className="h-full overflow-y-auto scrollbar-hide">
-            <div style={{ width: W, transform: `scale(${SCALE})`, transformOrigin: "top left" }}>{children}</div>
+            <div style={{ width: W, transform: `scale(${SCALE})`, transformOrigin: "top left", paddingTop: 34 }}>{children}</div>
           </div>
         </div>
       </div>
@@ -391,7 +391,7 @@ export function QrCodeEditor({ record, justCreated = false }: { record?: QrCodeR
       {/* Barra de salvar */}
       <div className="sticky bottom-[calc(env(safe-area-inset-bottom)+76px)] lg:bottom-4 z-30">
         <div className="flex items-center gap-3 rounded-2xl border border-white/10 bg-[#070b1c]/95 p-2.5 pl-4 shadow-[0_20px_50px_-15px_rgba(0,0,0,0.9)] backdrop-blur-md">
-          <p className={`min-w-0 flex-1 truncate text-[12.5px] ${error ? "text-danger" : saved || justCreated ? "text-[#4ade80]" : "text-muted"}`}>
+          <p className={`min-w-0 flex-1 line-clamp-2 text-[12px] sm:text-[12.5px] leading-snug ${error ? "text-danger" : saved || justCreated ? "text-[#4ade80]" : "text-muted"}`}>
             {error ?? (saved ? "Alterações salvas — o link do QR continua o mesmo." : justCreated ? "QR Code criado! Baixe em PNG ou SVG no painel ao lado." : record ? "Edite e salve. O QR impresso continua válido." : "Preencha e salve para gerar o QR Code.")}
           </p>
           <Link href={routes.admin.qrCodes} className="hidden sm:inline-flex h-10 items-center rounded-xl px-4 text-[13px] font-semibold text-muted hover:text-white">Cancelar</Link>

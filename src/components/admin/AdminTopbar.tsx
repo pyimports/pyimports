@@ -16,6 +16,7 @@ interface Props {
 
 const BREADCRUMB_MAP: Record<string, string> = {
   "/admin/dashboard": "Dashboard",
+  "/admin/qr-codes": "QR Codes",
   "/admin/pedidos": "Pedidos",
   "/admin/produtos": "Produtos",
   "/admin/produtos/novo": "Novo Produto",
@@ -39,7 +40,8 @@ const buildBreadcrumbs = (pathname: string) => {
   for (const part of parts.slice(1)) {
     current += "/" + part;
     const fullPath = "/admin" + current;
-    const label = BREADCRUMB_MAP[fullPath] ?? capitalize(part);
+    const label = BREADCRUMB_MAP[fullPath]
+      ?? (current.startsWith("/qr-codes/") && /^[0-9a-f-]{36}$/i.test(part) ? "Editar" : capitalize(part));
     crumbs.push({ label, href: fullPath });
   }
 
