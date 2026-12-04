@@ -54,7 +54,7 @@ export default async function CalculadoraPage({ searchParams }: { searchParams: 
           title="Calculadora de Dosagem"
           icon={<Calculator size={15} strokeWidth={2.25} />}
           count={products.length}
-          countLabel="produtos prontos para calcular"
+          countLabel="prontos para calcular"
         />
         <p className="mt-4 mb-6 text-[14px] text-[#aab4d4] max-w-2xl">
           Escolha o produto, a água e a dose: a calculadora mostra exatamente até onde puxar na seringa de insulina U-100.

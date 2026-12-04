@@ -243,6 +243,32 @@ export function DoseCalculator({ products, initialSlug }: { products: CalcProduc
   const [copied, setCopied] = useState(false);
 
   const product = products.find((p) => p.slug === productSlug) ?? null;
+  const stripRef = useRef<HTMLDivElement>(null);
+  const resultRef = useRef<HTMLElement>(null);
+  const [resultVisible, setResultVisible] = useState(true);
+
+  // Produto escolhido aparece na faixa (rola até ele)
+  useEffect(() => {
+    if (!productSlug) return;
+    const el = stripRef.current?.querySelector<HTMLElement>(`[data-slug="${productSlug}"]`);
+    const strip = stripRef.current;
+    if (el && strip) strip.scrollTo({ left: el.offsetLeft - strip.clientWidth / 2 + el.clientWidth / 2, behavior: "smooth" });
+  }, [productSlug]);
+
+  // Celular: barra fixa com o resultado enquanto o painel não está na tela
+  useEffect(() => {
+    const el = resultRef.current;
+    if (!el) return;
+    const io = new IntersectionObserver(([e]) => setResultVisible(e.isIntersecting), { threshold: 0.15 });
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
+  const showBar = !resultVisible;
+  useEffect(() => {
+    if (showBar) document.body.setAttribute("data-buybar", "");
+    else document.body.removeAttribute("data-buybar");
+    return () => document.body.removeAttribute("data-buybar");
+  }, [showBar]);
   const syringe = SYRINGES[syringeIdx];
   const freq = FREQUENCIES.find((f) => f.id === freqId) ?? FREQUENCIES[0];
   const vialMg = vial ?? parseNum(vialCustom);
@@ -329,7 +355,7 @@ export function DoseCalculator({ products, initialSlug }: { products: CalcProduc
         {products.length > 0 && (
           <div className="md:col-span-2">
             <Step n={1} title="Escolha o produto" icon={<Package size={16} />}>
-              <div className="-mx-1 flex gap-2.5 overflow-x-auto scrollbar-hide px-1 pb-1">
+              <div ref={stripRef} className="relative -mx-1 flex gap-2.5 overflow-x-auto scrollbar-hide px-1 pb-1">
                 <button
                   type="button"
                   onClick={() => pickProduct(null)}
@@ -346,6 +372,7 @@ export function DoseCalculator({ products, initialSlug }: { products: CalcProduc
                   return (
                     <button
                       key={p.slug}
+                      data-slug={p.slug}
                       type="button"
                       onClick={() => pickProduct(p)}
                       aria-pressed={active}
@@ -459,7 +486,7 @@ export function DoseCalculator({ products, initialSlug }: { products: CalcProduc
       </div>
 
       {/* Resultado */}
-      <aside className="lg:sticky lg:top-28 rounded-[28px] p-[1.5px] bg-gradient-to-br from-[#ff3b3b] via-[#1b2a66] to-[#3b82f6] shadow-[0_40px_90px_-35px_rgba(59,130,246,0.6)]">
+      <aside ref={resultRef} className="scroll-mt-28 lg:sticky lg:top-28 rounded-[28px] p-[1.5px] bg-gradient-to-br from-[#ff3b3b] via-[#1b2a66] to-[#3b82f6] shadow-[0_40px_90px_-35px_rgba(59,130,246,0.6)]">
         <div className="relative overflow-hidden rounded-[27px] bg-[#070b1c] p-5">
           <div aria-hidden className="pointer-events-none absolute -top-24 -right-16 h-56 w-56 rounded-full bg-[#3b82f6]/25 blur-3xl" />
           <div aria-hidden className="pointer-events-none absolute -bottom-24 -left-16 h-56 w-56 rounded-full bg-[#ff2a2a]/20 blur-3xl" />
@@ -581,6 +608,27 @@ export function DoseCalculator({ products, initialSlug }: { products: CalcProduc
           </div>
         </div>
       </aside>
+
+      {/* Celular: resultado sempre à vista enquanto preenche */}
+      <button
+        type="button"
+        onClick={() => resultRef.current?.scrollIntoView({ behavior: "smooth", block: "start" })}
+        className={`lg:hidden fixed inset-x-3 z-40 bottom-[calc(env(safe-area-inset-bottom)+12px)] rounded-2xl p-px bg-gradient-to-r from-[#ff3b3b] via-[#1b2a66] to-[#3b82f6] shadow-[0_18px_40px_-12px_rgba(0,0,0,0.8)] transition-all duration-300 ${showBar ? "translate-y-0 opacity-100" : "translate-y-[140%] opacity-0 pointer-events-none"}`}
+        aria-label="Ver resultado"
+      >
+        <span className="flex items-center gap-3 rounded-[15px] bg-[#070b1c]/95 backdrop-blur-md px-4 py-3">
+          <Syringe size={18} className="text-[#8fb4ff] flex-shrink-0" />
+          <span className="flex-1 text-left">
+            <span className="block text-[10.5px] font-bold uppercase tracking-[0.14em] text-muted">Aspirar até</span>
+            <span className="block text-[20px] leading-none font-black tabular-nums text-white">
+              {result ? fmt(result.units, 1) : "—"} <span className="text-[13px] font-bold text-[#c9d2ef]">unidades</span>
+            </span>
+          </span>
+          <span className="flex items-center gap-1 rounded-xl bg-gradient-to-b from-[#ff4545] to-[#c8141b] px-3 py-2 text-[12.5px] font-extrabold text-white">
+            Ver resultado <ChevronDown size={14} />
+          </span>
+        </span>
+      </button>
     </div>
   );
 }
