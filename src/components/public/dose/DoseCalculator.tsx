@@ -158,7 +158,7 @@ function SyringeGraphic({ units, capacity }: { units: number; capacity: number }
   const thumbX = x1 + 30 + fill * 58;      // botão do êmbolo (sempre dentro do desenho)
 
   return (
-    <svg viewBox="0 0 420 128" className="w-full overflow-hidden" role="img" aria-label={`Seringa preenchida até ${fmt(units, 1)} unidades`}>
+    <svg viewBox="0 0 420 128" width="420" height="128" className="block w-full h-auto overflow-hidden" role="img" aria-label={`Seringa preenchida até ${fmt(units, 1)} unidades`}>
       <defs>
         <linearGradient id="sx-steel" x1="0" y1="0" x2="0" y2="1">
           <stop offset="0" stopColor="#ffffff" />

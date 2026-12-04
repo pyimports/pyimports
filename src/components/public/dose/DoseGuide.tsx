@@ -61,7 +61,7 @@ const Arrow = ({ d }: { d: string }) => (
 
 function Frame({ children }: { children: React.ReactNode }) {
   return (
-    <svg viewBox="-8 -22 216 150" className="h-full w-full overflow-visible" aria-hidden>
+    <svg viewBox="-8 -22 216 150" width="216" height="150" preserveAspectRatio="xMidYMid meet" className="block w-full h-auto max-h-full" aria-hidden>
       <defs>
         <marker id="tz-arrow" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="5" markerHeight="5" orient="auto">
           <path d="M0 0 L10 5 L0 10 z" fill={R} />
