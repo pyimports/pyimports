@@ -115,6 +115,7 @@ export const PublicFooter = ({ categories, whatsappNumber }: Props) => (
           {[
             { label: "Início", href: routes.home },
             { label: "Promoções", href: routes.promocoes },
+            { label: "Calculadora de dosagem", href: routes.calculadora },
             ...categories.map((cat) => ({ label: cat.name, href: routes.categoria(cat.slug) })),
             { label: "Meus pedidos", href: routes.acompanharPedido },
           ].map((link) => (

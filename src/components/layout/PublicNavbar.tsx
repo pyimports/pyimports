@@ -6,7 +6,7 @@ import Image from "next/image";
 import { usePathname } from "next/navigation";
 import {
   ShoppingCart, Menu, X, ChevronRight, UserRound, Flame, Home, Syringe, FlaskConical, Dna, Package,
-  Star, MessageCircle, ClipboardList, Zap, CreditCard, ShieldCheck, Sparkles,
+  Star, MessageCircle, ClipboardList, Zap, CreditCard, ShieldCheck, Sparkles, Calculator,
 } from "lucide-react";
 import { generateStoreWhatsAppLink } from "@/lib/whatsapp";
 import { useCartStore } from "@/store/cart-store";
@@ -79,6 +79,7 @@ export const PublicNavbar = ({ categories, announcements = [], whatsappNumber, w
   ];
   // Acompanhar pedido e atendimento ficam dentro de "Minha conta" (ícone de pessoa).
   const siteLinks = [
+    { label: "Calculadora",       href: routes.calculadora },
     { label: "Avaliações",        href: routes.avaliacoes },
   ];
 
@@ -302,10 +303,11 @@ export const PublicNavbar = ({ categories, announcements = [], whatsappNumber, w
               </div>
 
               {/* Atalhos */}
-              <div className="menu-item grid grid-cols-3 gap-2" style={{ animationDelay: "320ms" }}>
+              <div className="menu-item grid grid-cols-4 gap-2" style={{ animationDelay: "320ms" }}>
                 {[
                   { href: "/minha-conta?aba=pedidos", label: "Meus pedidos", Icon: ClipboardList },
                   { href: routes.avaliacoes, label: "Avaliações", Icon: Star },
+                  { href: routes.calculadora, label: "Calculadora", Icon: Calculator },
                 ].map(({ href, label, Icon }) => (
                   <Link key={href} href={href} onClick={() => setMenuOpen(false)} className="flex flex-col items-center gap-1.5 py-3 rounded-2xl bg-white/[0.03] border border-white/[0.07] active:bg-white/[0.06]">
                     <Icon size={18} className="text-[#8fb4ff]" />

@@ -1,7 +1,8 @@
 "use client";
 
 import React, { useState } from "react";
-import { FlaskConical, Pill, Syringe, Award } from "lucide-react";
+import Link from "next/link";
+import { FlaskConical, Pill, Syringe, Award, Calculator, ChevronRight } from "lucide-react";
 import { ProductGallery } from "@/components/public/ProductGallery";
 import { ProductClientSection } from "@/components/public/ProductClientSection";
 import { splitDose } from "@/components/public/ProductCard";
@@ -128,6 +129,23 @@ export function ProductPdpClient({ product }: Props) {
               </div>
             ))}
           </div>
+        )}
+
+        {/* Atalho pra calculadora (só frascos em mg) */}
+        {dose && /mg$/i.test(dose) && (
+          <Link
+            href={`/calculadora?produto=${product.slug}`}
+            className="group flex items-center gap-3 rounded-2xl border border-[#3b82f6]/30 bg-gradient-to-r from-[#3b82f6]/12 to-transparent px-3.5 py-3 transition-colors hover:border-[#3b82f6]/60"
+          >
+            <span className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[#3b82f6] to-[#1d3fb8] text-white shadow-[0_0_14px_rgba(59,130,246,0.5)]">
+              <Calculator size={17} />
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block text-[13.5px] font-bold text-white">Calcular minha dose</span>
+              <span className="block text-[12px] text-muted">Veja quantas unidades puxar na seringa U-100</span>
+            </span>
+            <ChevronRight size={18} className="text-[#8fb4ff] transition-transform group-hover:translate-x-0.5" />
+          </Link>
         )}
 
         {hasVariants && (

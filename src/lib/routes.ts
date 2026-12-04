@@ -13,6 +13,7 @@ export const routes = {
   acompanharPedido: "/minha-conta?aba=pedidos",
   atendimento: "/atendimento",
   avaliacoes: "/avaliacoes",
+  calculadora: "/calculadora",
 
   admin: {
     login: "/admin/login",
