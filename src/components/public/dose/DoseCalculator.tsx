@@ -360,7 +360,7 @@ export function DoseCalculator({ products, initialSlug }: { products: CalcProduc
                   type="button"
                   onClick={() => pickProduct(null)}
                   aria-pressed={!product}
-                  className={`flex-shrink-0 flex flex-col items-center justify-center gap-1 w-[86px] h-[104px] rounded-2xl border text-[11.5px] font-bold transition-all ${
+                  className={`flex-shrink-0 flex flex-col items-center justify-center gap-1 w-[92px] h-[176px] rounded-2xl border text-[11.5px] font-bold transition-all ${
                     !product ? "border-[#ff3b3b] bg-[#e11d24]/12 text-white" : "border-white/10 bg-white/[0.03] text-muted hover:text-white"
                   }`}
                 >
@@ -376,20 +376,20 @@ export function DoseCalculator({ products, initialSlug }: { products: CalcProduc
                       type="button"
                       onClick={() => pickProduct(p)}
                       aria-pressed={active}
-                      className={`flex-shrink-0 w-[104px] rounded-2xl p-px transition-all ${
+                      className={`flex-shrink-0 w-[136px] rounded-2xl p-px transition-all ${
                         active ? "bg-gradient-to-br from-[#ff3b3b] to-[#3b82f6] shadow-[0_10px_24px_-10px_rgba(255,59,59,0.7)]" : "bg-white/10 hover:bg-white/20"
                       }`}
                     >
-                      <span className="flex flex-col h-[102px] rounded-[15px] overflow-hidden bg-[#0a0f24]">
-                        <span className="relative h-[62px] bg-[#0d1430]">
+                      <span className="flex flex-col h-[174px] rounded-[15px] overflow-hidden bg-[#0a0f24]">
+                        <span className="relative aspect-square overflow-hidden bg-[#0d1430]">
                           {p.image && (
                             // eslint-disable-next-line @next/next/no-img-element
-                            <img src={p.image} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover" />
+                            <img src={p.image} alt="" loading="lazy" decoding="async" className="absolute inset-0 h-full w-full object-cover scale-[1.28] origin-[50%_52%]" />
                           )}
                         </span>
                         <span className="flex-1 flex flex-col items-center justify-center px-1.5 leading-tight">
-                          <span className="block w-full truncate text-[11px] font-bold text-white">{p.name}</span>
-                          <span className="text-[11px] font-extrabold text-[#ff4b4b]">{fmt(p.mg)} mg</span>
+                          <span className="block w-full truncate text-[12px] font-bold text-white">{p.name}</span>
+                          <span className="text-[12px] font-extrabold text-[#ff4b4b]">{fmt(p.mg)} mg</span>
                         </span>
                       </span>
                     </button>
