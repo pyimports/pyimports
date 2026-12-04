@@ -384,7 +384,7 @@ export function DoseCalculator({ products, initialSlug }: { products: CalcProduc
                         <span className="relative aspect-square overflow-hidden bg-[#0d1430]">
                           {p.image && (
                             // eslint-disable-next-line @next/next/no-img-element
-                            <img src={p.image} alt="" loading="lazy" decoding="async" className="absolute inset-0 h-full w-full object-cover scale-[1.28] origin-[50%_52%]" />
+                            <img src={p.image} alt="" loading="lazy" decoding="async" className="absolute inset-0 h-full w-full object-cover scale-[1.1] origin-[50%_66%]" />
                           )}
                         </span>
                         <span className="flex-1 flex flex-col items-center justify-center px-1.5 leading-tight">
