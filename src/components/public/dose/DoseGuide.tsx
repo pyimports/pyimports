@@ -173,21 +173,21 @@ export function DoseGuide() {
           </p>
         </div>
 
-        <ol className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <ol className="grid gap-3 sm:gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {STEPS.map((s, i) => {
             const Art = Illustrations[s.art];
             return (
               <li key={s.title} className="group rounded-[22px] p-px bg-gradient-to-br from-white/[0.12] via-white/[0.04] to-white/[0.08] hover:from-[#ff3b3b]/60 hover:to-[#3b82f6]/60 transition-colors">
-                <div className="flex h-full flex-col overflow-hidden rounded-[21px] bg-[#0a0f24]">
-                  <div className="relative aspect-[216/150] bg-[radial-gradient(80%_80%_at_50%_100%,rgba(59,130,246,0.18),transparent_70%)] px-3 pt-7 pb-2">
-                    <span className="absolute left-3 top-3 flex h-7 w-7 items-center justify-center rounded-full bg-gradient-to-br from-[#ff4141] to-[#b3121a] text-[12px] font-extrabold text-white shadow-[0_0_14px_rgba(255,59,59,0.45)]">
+                <div className="flex h-full flex-row sm:flex-col overflow-hidden rounded-[21px] bg-[#0a0f24]">
+                  <div className="relative flex-shrink-0 w-[132px] sm:w-auto self-stretch sm:self-auto flex items-center sm:block sm:aspect-[216/150] bg-[radial-gradient(80%_80%_at_50%_100%,rgba(59,130,246,0.18),transparent_70%)] px-1.5 pt-7 pb-2 sm:px-3">
+                    <span className="absolute left-2.5 top-2.5 sm:left-3 sm:top-3 flex h-6 w-6 sm:h-7 sm:w-7 items-center justify-center rounded-full bg-gradient-to-br from-[#ff4141] to-[#b3121a] text-[12px] font-extrabold text-white shadow-[0_0_14px_rgba(255,59,59,0.45)]">
                       {i + 1}
                     </span>
                     <Art />
                   </div>
-                  <div className="flex-1 p-4 pt-3">
+                  <div className="flex-1 min-w-0 py-3.5 pr-4 pl-1 sm:p-4 sm:pt-3">
                     <h3 className="mb-1 text-[14.5px] font-bold text-white">{s.title}</h3>
-                    <p className="text-[13.5px] leading-relaxed text-[#aab4d4]">{s.text}</p>
+                    <p className="text-[13px] sm:text-[13.5px] leading-relaxed text-[#aab4d4]">{s.text}</p>
                   </div>
                 </div>
               </li>

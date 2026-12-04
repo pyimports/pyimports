@@ -333,7 +333,8 @@ export function DoseCalculator({ products, initialSlug }: { products: CalcProduc
   useEffect(() => {
     const el = resultRef.current;
     if (!el) return;
-    const io = new IntersectionObserver(([e]) => setResultVisible(e.isIntersecting), { threshold: 0.15 });
+    // só antes de chegar no painel (abaixo da tela); depois dele, some
+    const io = new IntersectionObserver(([e]) => setResultVisible(e.isIntersecting || e.boundingClientRect.top < 0), { threshold: 0.15 });
     io.observe(el);
     return () => io.disconnect();
   }, []);
