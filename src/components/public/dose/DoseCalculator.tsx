@@ -141,82 +141,151 @@ function PresetPicker({ presets, value, custom, suffix, onPreset, onCustom, cols
 // Seringa U-100 desenhada em SVG: vidro, escala, líquido neon até a marca e
 // o êmbolo acompanhando. Travada no máximo se a dose não couber.
 function SyringeGraphic({ units, capacity }: { units: number; capacity: number }) {
-  const x0 = 58, x1 = 330, w = x1 - x0;
+  // Geometria (viewBox 420 × 128)
+  const x0 = 86, x1 = 322, w = x1 - x0;   // área graduada do cilindro
+  const yT = 46, yB = 82, h = yB - yT;     // topo/base do vidro
+  const cy = (yT + yB) / 2;
   const fill = Math.min(Math.max(units, 0), capacity) / capacity;
+  const fx = x0 + fill * w;                // frente da borracha
   const step = capacity === 100 ? 2 : 1;
   const ticks: number[] = [];
   for (let u = 0; u <= capacity; u += step) ticks.push(u);
   const labelEvery = capacity === 30 ? 5 : 10;
-  const fx = x0 + fill * w;
-  const ease = "cubic-bezier(.2,.8,.2,1)";
+  const midEvery = capacity === 30 ? 1 : 5;
+  const ease = "cubic-bezier(.22,.9,.24,1)";
+  const t = `.6s ${ease}`;
+  const liquidW = Math.max(fx - x0, 0);
 
   return (
-    <svg viewBox="0 0 380 104" className="w-full" role="img" aria-label={`Seringa preenchida até ${fmt(units, 1)} unidades`}>
+    <svg viewBox="0 0 420 128" className="w-full overflow-hidden" role="img" aria-label={`Seringa preenchida até ${fmt(units, 1)} unidades`}>
       <defs>
-        <linearGradient id="tz-liquid" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#9cc2ff" />
-          <stop offset=".45" stopColor="#3b82f6" />
-          <stop offset="1" stopColor="#1d3fb8" />
+        <linearGradient id="sx-steel" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#ffffff" />
+          <stop offset=".45" stopColor="#cbd5e1" />
+          <stop offset="1" stopColor="#475569" />
         </linearGradient>
-        <linearGradient id="tz-glass" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#ffffff" stopOpacity=".22" />
-          <stop offset=".35" stopColor="#ffffff" stopOpacity=".05" />
-          <stop offset="1" stopColor="#ffffff" stopOpacity=".12" />
+        <linearGradient id="sx-hub" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#ff8a8a" />
+          <stop offset=".5" stopColor="#ff3b3b" />
+          <stop offset="1" stopColor="#9e0f14" />
         </linearGradient>
-        <linearGradient id="tz-steel" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#f1f5f9" />
-          <stop offset="1" stopColor="#64748b" />
+        <linearGradient id="sx-glass" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#ffffff" stopOpacity=".30" />
+          <stop offset=".18" stopColor="#ffffff" stopOpacity=".10" />
+          <stop offset=".55" stopColor="#ffffff" stopOpacity=".03" />
+          <stop offset=".85" stopColor="#ffffff" stopOpacity=".08" />
+          <stop offset="1" stopColor="#ffffff" stopOpacity=".18" />
         </linearGradient>
-        <filter id="tz-glow" x="-20%" y="-60%" width="140%" height="220%">
-          <feGaussianBlur stdDeviation="3.2" result="b" />
+        <linearGradient id="sx-liquid" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#bcd6ff" />
+          <stop offset=".3" stopColor="#5b9bff" />
+          <stop offset=".75" stopColor="#2563eb" />
+          <stop offset="1" stopColor="#1e3a8a" />
+        </linearGradient>
+        <linearGradient id="sx-shine" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0" stopColor="#fff" stopOpacity="0" />
+          <stop offset=".5" stopColor="#fff" stopOpacity=".55" />
+          <stop offset="1" stopColor="#fff" stopOpacity="0" />
+        </linearGradient>
+        <linearGradient id="sx-rubber" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#3a4266" />
+          <stop offset=".5" stopColor="#141a33" />
+          <stop offset="1" stopColor="#0a0e20" />
+        </linearGradient>
+        <linearGradient id="sx-rod" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#5b678f" />
+          <stop offset=".5" stopColor="#2d3558" />
+          <stop offset="1" stopColor="#1a2040" />
+        </linearGradient>
+        <linearGradient id="sx-pill" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#ff5252" />
+          <stop offset="1" stopColor="#c8141b" />
+        </linearGradient>
+        <filter id="sx-glow" x="-30%" y="-80%" width="160%" height="260%">
+          <feGaussianBlur stdDeviation="4" result="b" />
           <feMerge><feMergeNode in="b" /><feMergeNode in="SourceGraphic" /></feMerge>
         </filter>
+        <filter id="sx-soft" x="-50%" y="-50%" width="200%" height="200%">
+          <feGaussianBlur stdDeviation="6" />
+        </filter>
+        <clipPath id="sx-liquid-clip">
+          <rect x={x0} y={yT + 2} height={h - 4} width={liquidW} style={{ transition: `width ${t}` }} />
+        </clipPath>
       </defs>
 
-      {/* agulha + canhão */}
-      <line x1="4" y1="44" x2="42" y2="44" stroke="url(#tz-steel)" strokeWidth="1.8" strokeLinecap="round" />
-      <path d="M40 38 h14 l4 3 v6 l-4 3 h-14 z" fill="#ff3b3b" opacity=".9" />
+      {/* reflexo no "chão" */}
+      <ellipse cx="210" cy="112" rx="170" ry="5" fill="#3b82f6" opacity=".28" filter="url(#sx-soft)" />
 
-      {/* líquido com brilho */}
-      <rect
-        x={x0} y="31" height="26" rx="2"
-        width={Math.max(fx - x0, 0)}
-        fill="url(#tz-liquid)" filter="url(#tz-glow)"
-        style={{ transition: `width .5s ${ease}` }}
-      />
-      {/* cilindro de vidro */}
-      <rect x={x0} y="30" width={w} height="28" rx="4" fill="url(#tz-glass)" stroke="rgba(201,210,239,.55)" strokeWidth="1.2" />
-      <rect x={x0 + 4} y="33" width={w - 8} height="3" rx="1.5" fill="#fff" opacity=".18" />
+      {/* agulha com bisel e brilho */}
+      <path d={`M6 ${cy} L12 ${cy - 1.6} H58 V${cy + 1.6} H12 Z`} fill="url(#sx-steel)" />
+      <line x1="14" y1={cy - 0.8} x2="56" y2={cy - 0.8} stroke="#fff" strokeOpacity=".9" strokeWidth=".6" />
+      {/* canhão vermelho translúcido */}
+      <path d={`M56 ${cy - 7} h14 l6 3 v8 l-6 3 h-14 a3 3 0 0 1 -3 -3 v-8 a3 3 0 0 1 3 -3 z`} fill="url(#sx-hub)" />
+      <rect x="58" y={cy - 5.5} width="10" height="1.6" rx=".8" fill="#fff" opacity=".45" />
+      {/* bico do cilindro */}
+      <path d={`M76 ${cy - 5} H${x0} V${cy + 5} H76 Z`} fill="rgba(220,230,255,.18)" stroke="rgba(220,230,255,.45)" strokeWidth=".8" />
 
-      {/* êmbolo */}
-      <g style={{ transform: `translateX(${fx - x0}px)`, transition: `transform .5s ${ease}` }}>
-        <rect x={x0 - 3} y="29" width="7" height="30" rx="2" fill="#1b2340" stroke="#ff4b4b" strokeWidth="1.2" />
-        <rect x={x0 + 4} y="41" width={x1 - x0 + 18} height="6" rx="1" fill="#2a3358" />
+      {/* líquido + brilho que passa + bolhas */}
+      <g filter="url(#sx-glow)">
+        <rect x={x0} y={yT + 2} height={h - 4} width={liquidW} fill="url(#sx-liquid)" style={{ transition: `width ${t}` }} />
       </g>
-      <rect x={x1 + 20} y="24" width="7" height="40" rx="2.5" fill="#3b4470" />
-      <rect x={x1 - 2} y="27" width="5" height="34" rx="1.5" fill="#3b4470" />
+      <g clipPath="url(#sx-liquid-clip)">
+        <rect x={x0} y={yT + 5} height="3" width={w} fill="#fff" opacity=".35" />
+        <rect y={yT} width="40" height={h} fill="url(#sx-shine)" opacity=".55">
+          <animate attributeName="x" from={x0 - 60} to={x1 + 20} dur="3.2s" repeatCount="indefinite" />
+        </rect>
+        {fill > 0.08 && (
+          <>
+            <circle cx={x0 + liquidW * 0.25} cy={yB - 9} r="1.6" fill="#fff" opacity=".55" />
+            <circle cx={x0 + liquidW * 0.55} cy={yB - 14} r="1.1" fill="#fff" opacity=".45" />
+            <circle cx={x0 + liquidW * 0.8} cy={yB - 8} r="1.3" fill="#fff" opacity=".4" />
+          </>
+        )}
+      </g>
 
-      {/* escala */}
+      {/* cilindro de vidro */}
+      <rect x={x0 - 4} y={yT} width={w + 12} height={h} rx="7" fill="url(#sx-glass)" stroke="rgba(220,230,255,.55)" strokeWidth="1.1" />
+      <rect x={x0} y={yT + 3} width={w + 4} height="2.4" rx="1.2" fill="#fff" opacity=".35" />
+      <rect x={x0} y={yB - 5} width={w + 4} height="1.2" rx=".6" fill="#fff" opacity=".15" />
+
+      {/* escala impressa no vidro */}
       {ticks.map((u) => {
         const x = x0 + (u / capacity) * w;
         const major = u % labelEvery === 0;
+        const mid = !major && u % midEvery === 0;
         return (
           <g key={u}>
-            <line x1={x} y1="30" x2={x} y2={major ? 41 : 35} stroke="#e6ebff" strokeOpacity={major ? 0.95 : 0.45} strokeWidth={major ? 1.1 : 0.7} />
+            <line x1={x} y1={yT + 1} x2={x} y2={yT + (major ? 14 : mid ? 10 : 6)} stroke="#eef2ff" strokeOpacity={major ? 0.95 : mid ? 0.7 : 0.4} strokeWidth={major ? 1.1 : 0.7} />
             {major && (
-              <text x={x} y="78" textAnchor="middle" fontSize="9.5" fontWeight="600" fill="#8f9bc4" fontFamily="ui-monospace, monospace">{u}</text>
+              <text x={x} y={yB + 15} textAnchor="middle" fontSize="9.5" fontWeight="700" fill={u <= units + 0.001 && units > 0 ? "#c9dcff" : "#7f8bb3"} fontFamily="ui-monospace, monospace">{u}</text>
             )}
           </g>
         );
       })}
 
+      {/* borracha do êmbolo + haste + botão (andam juntos) */}
+      <g style={{ transform: `translateX(${fx - x0}px)`, transition: `transform ${t}` }}>
+        <path d={`M${x0 + 1} ${yT + 2} q-3 ${h / 2 - 2} 0 ${h - 4} h11 v-${h - 4} z`} fill="url(#sx-rubber)" />
+        {[3.5, 7, 10.5].map((d) => (
+          <line key={d} x1={x0 + d} y1={yT + 3} x2={x0 + d} y2={yB - 3} stroke="#ff4b4b" strokeOpacity={d === 3.5 ? 0.9 : 0.35} strokeWidth={d === 3.5 ? 1.4 : 0.8} />
+        ))}
+        <rect x={x0 + 12} y={cy - 5} width={w + 34} height="10" rx="2" fill="url(#sx-rod)" />
+        <rect x={x0 + 12} y={cy - 4} width={w + 34} height="1.4" fill="#fff" opacity=".18" />
+        <rect x={x0 + w + 44} y={yT - 8} width="8" height={h + 16} rx="3.5" fill="url(#sx-rod)" stroke="rgba(255,255,255,.18)" strokeWidth=".8" />
+      </g>
+
+      {/* abas de apoio dos dedos */}
+      <rect x={x1 + 8} y={yT - 12} width="7" height={h + 24} rx="3.5" fill="url(#sx-rod)" stroke="rgba(255,255,255,.22)" strokeWidth=".8" />
+
       {/* marcador */}
       {units > 0 && (
-        <g style={{ transform: `translateX(${fx}px)`, transition: `transform .5s ${ease}` }}>
-          <rect x="-22" y="2" width="44" height="16" rx="8" fill="#ff3b3b" />
-          <text x="0" y="13.5" textAnchor="middle" fontSize="9.5" fontWeight="800" fill="#fff">{fmt(Math.min(units, capacity), 1)} un</text>
-          <path d="M-4 18 h8 l-4 5 z" fill="#ff3b3b" />
-          <line x1="0" y1="24" x2="0" y2="62" stroke="#ff6b6b" strokeWidth="1.3" strokeDasharray="2.5 2.5" />
+        <g style={{ transform: `translateX(${fx}px)`, transition: `transform ${t}` }}>
+          <circle cx="0" cy={yT} r="7" fill="#ff3b3b" opacity=".35" filter="url(#sx-soft)" />
+          <line x1="0" y1="26" x2="0" y2={yB} stroke="#ff6b6b" strokeWidth="1.3" strokeDasharray="2.5 2.5" />
+          <rect x="-28" y="4" width="56" height="21" rx="10.5" fill="url(#sx-pill)" stroke="rgba(255,255,255,.55)" strokeWidth="1" />
+          <rect x="-22" y="6" width="44" height="6" rx="3" fill="#fff" opacity=".22" />
+          <text x="0" y="18.5" textAnchor="middle" fontSize="10.5" fontWeight="800" fill="#fff">{fmt(Math.min(units, capacity), 1)} un</text>
+          <path d="M-4.5 25 h9 l-4.5 5 z" fill="#c8141b" />
         </g>
       )}
     </svg>
