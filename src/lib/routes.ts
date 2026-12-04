@@ -14,6 +14,8 @@ export const routes = {
   atendimento: "/atendimento",
   avaliacoes: "/avaliacoes",
   calculadora: "/calculadora",
+  // Página oficial do produto aberta pelo QR Code (fora do menu).
+  qr: (code: string) => `/qr/${code}`,
 
   admin: {
     login: "/admin/login",
@@ -35,5 +37,8 @@ export const routes = {
     feedbacks: "/admin/feedbacks",
     avaliacoes: "/admin/avaliacoes",
     previewMobile: "/admin/preview-mobile",
+    qrCodes: "/admin/qr-codes",
+    novoQrCode: "/admin/qr-codes/novo",
+    qrCode: (id: string) => `/admin/qr-codes/${id}`,
   },
 } as const;
