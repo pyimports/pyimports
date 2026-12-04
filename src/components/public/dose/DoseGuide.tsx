@@ -61,7 +61,7 @@ const Arrow = ({ d }: { d: string }) => (
 
 function Frame({ children }: { children: React.ReactNode }) {
   return (
-    <svg viewBox="0 0 200 120" className="h-full w-full" aria-hidden>
+    <svg viewBox="-8 -22 216 150" className="h-full w-full overflow-visible" aria-hidden>
       <defs>
         <marker id="tz-arrow" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="5" markerHeight="5" orient="auto">
           <path d="M0 0 L10 5 L0 10 z" fill={R} />
@@ -179,7 +179,7 @@ export function DoseGuide() {
             return (
               <li key={s.title} className="group rounded-[22px] p-px bg-gradient-to-br from-white/[0.12] via-white/[0.04] to-white/[0.08] hover:from-[#ff3b3b]/60 hover:to-[#3b82f6]/60 transition-colors">
                 <div className="flex h-full flex-col overflow-hidden rounded-[21px] bg-[#0a0f24]">
-                  <div className="relative aspect-[5/3] bg-[radial-gradient(80%_80%_at_50%_100%,rgba(59,130,246,0.18),transparent_70%)] p-3">
+                  <div className="relative aspect-[216/150] bg-[radial-gradient(80%_80%_at_50%_100%,rgba(59,130,246,0.18),transparent_70%)] px-3 pt-7 pb-2">
                     <span className="absolute left-3 top-3 flex h-7 w-7 items-center justify-center rounded-full bg-gradient-to-br from-[#ff4141] to-[#b3121a] text-[12px] font-extrabold text-white shadow-[0_0_14px_rgba(255,59,59,0.45)]">
                       {i + 1}
                     </span>
