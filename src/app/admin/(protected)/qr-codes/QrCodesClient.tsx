@@ -105,7 +105,7 @@ function QrCard({ rec, onChange, onDelete }: { rec: QrCodeRecord; onChange: (r: 
     );
 
   return (
-    <article className={`group relative rounded-[22px] p-px transition-all ${rec.is_active ? "bg-gradient-to-br from-[#ff3b3b]/70 via-[#1b2a66] to-[#3b82f6]/70" : "bg-white/10"} ${busy ? "opacity-70" : ""}`}>
+    <article className={`group relative min-w-0 rounded-[22px] p-px transition-all ${rec.is_active ? "bg-gradient-to-br from-[#ff3b3b]/70 via-[#1b2a66] to-[#3b82f6]/70" : "bg-white/10"} ${busy ? "opacity-70" : ""}`}>
       <div className="h-full rounded-[21px] bg-[#0a0f24] p-4">
         <div className="flex gap-3 sm:gap-4">
           {/* Foto */}
@@ -236,7 +236,7 @@ export function QrCodesClient({ initial, loadError }: { initial: QrCodeRecord[];
           </Link>
         </div>
       ) : (
-        <div className="grid gap-4 xl:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
           {items.map((rec) => (
             <QrCard
               key={rec.id}
