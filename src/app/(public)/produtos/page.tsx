@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { ogMetadata } from "@/lib/og";
 import Link from "next/link";
 import { ChevronRight } from "lucide-react";
 import { StoreShelf } from "@/components/public/StoreShelf";
@@ -10,7 +11,10 @@ import { getProductsByCategoryIds as mockGetProductsByCategoryIds } from "@/data
 import { routes } from "@/lib/routes";
 import type { Category, Product } from "@/types";
 
-export const metadata: Metadata = { title: "Todos os produtos" };
+export const metadata: Metadata = {
+  title: "Todos os produtos",
+  ...ogMetadata({ title: "Todos os produtos | China Imports Tz", description: "Medicamentos e peptídeos importados com entrega discreta para todo o Brasil.", path: "/produtos", image: { kind: "page", page: "produtos" } }),
+};
 
 // Catálogo completo, separado por categoria. A home mostra só os destaques
 // e o "Ver todos" traz pra cá.

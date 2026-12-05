@@ -4,6 +4,7 @@ import { cache } from "react";
 import { createUntypedServiceClient } from "@/lib/supabase/untyped";
 import { getAdminSessionForApi } from "@/lib/auth/admin-guard";
 import { normalizeRecord } from "@/lib/qr-codes";
+import { ogMetadata } from "@/lib/og";
 import { QrProductView, QrStatusView } from "@/components/qr/QrProductView";
 
 // Página oficial do produto aberta pelo QR Code. Fora do menu e do layout da
@@ -32,6 +33,14 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return {
     title: rec?.is_active ? `${rec.product_name} — Página oficial` : "Página oficial do produto",
     robots: { index: false, follow: false },
+    ...(rec?.is_active
+      ? ogMetadata({
+          title: `${rec.product_name} — Página oficial do produto`,
+          description: rec.brand_name ? `${rec.brand_name} · Registro vinculado ao sistema da China Imports Tz.` : "Registro vinculado ao sistema da China Imports Tz.",
+          path: `/qr/${rec.code}`,
+          image: { kind: "qr", code: rec.code },
+        })
+      : {}),
   };
 }
 

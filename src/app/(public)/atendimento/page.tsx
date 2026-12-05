@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { ogMetadata } from "@/lib/og";
 import { MessageCircle, HelpCircle } from "lucide-react";
 import { Container } from "@/components/common/SectionHeader";
 import { Button } from "@/components/common/Button";
@@ -6,7 +7,10 @@ import { FaqItem } from "@/components/public/FaqItem";
 import { getPublicStoreSettings } from "@/lib/db/settings";
 import { generateStoreWhatsAppLink } from "@/lib/whatsapp";
 
-export const metadata: Metadata = { title: "Atendimento" };
+export const metadata: Metadata = {
+  title: "Atendimento",
+  ...ogMetadata({ title: "Atendimento | China Imports Tz", description: "Tire suas dúvidas pelo WhatsApp com a nossa equipe.", path: "/atendimento", image: { kind: "page", page: "atendimento" } }),
+};
 
 export default async function AtendimentoPage() {
   const settings = await getPublicStoreSettings();

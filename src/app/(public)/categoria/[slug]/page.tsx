@@ -12,6 +12,7 @@ import { getCategoryBySlug as mockGetCategoryBySlug } from "@/data/mock-categori
 import { getProductsByCategoryIds as mockGetProductsByCategoryIds } from "@/data/mock-products";
 import { routes } from "@/lib/routes";
 import type { Category, Product } from "@/types";
+import { ogMetadata } from "@/lib/og";
 
 interface Props {
   params: Promise<{ slug: string }>;
@@ -21,7 +22,13 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
   try {
     const cat = await dbGetCategoryBySlug(slug);
-    return { title: cat?.name ?? "Categoria" };
+    if (!cat) return { title: "Categoria" };
+    const description = cat.short_description?.trim() || `${cat.name} com entrega discreta para todo o Brasil. Pix ou até 12x no cartão.`;
+    return {
+      title: cat.name,
+      description,
+      ...ogMetadata({ title: `${cat.name} | China Imports Tz`, description, path: `/categoria/${slug}`, image: { kind: "category", slug } }),
+    };
   } catch {
     const cat = mockGetCategoryBySlug(slug);
     return { title: cat?.name ?? "Categoria" };

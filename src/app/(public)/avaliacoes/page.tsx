@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { ogMetadata } from "@/lib/og";
 import { Star, Package } from "lucide-react";
 import { Container } from "@/components/common/SectionHeader";
 import { Badge } from "@/components/common/Badge";
@@ -9,7 +10,10 @@ import { getApprovedCustomerReviews } from "@/lib/db/customer-reviews";
 import { formatDateShort } from "@/lib/formatters";
 import { maskNameDisplay } from "@/lib/mask";
 
-export const metadata: Metadata = { title: "Avaliações" };
+export const metadata: Metadata = {
+  title: "Avaliações",
+  ...ogMetadata({ title: "Avaliações | China Imports Tz", description: "Opiniões reais de clientes da China Imports Tz.", path: "/avaliacoes", image: { kind: "page", page: "avaliacoes" } }),
+};
 
 export default async function AvaliacoesPage() {
   const { reviews, averageRating, totalCount, starCounts } = await getApprovedCustomerReviews();

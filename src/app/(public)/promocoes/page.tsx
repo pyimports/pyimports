@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { ogMetadata } from "@/lib/og";
 import { BadgePercent } from "lucide-react";
 import { CategoryHero } from "@/components/public/CategoryHero";
 import { ProductCard } from "@/components/public/ProductCard";
@@ -7,7 +8,11 @@ import { EmptyState } from "@/components/common/EmptyState";
 import { getPromotionalProducts } from "@/lib/db/products";
 import { hasLiveDiscount } from "@/lib/pricing";
 
-export const metadata: Metadata = { title: "Promoções" };
+export const metadata: Metadata = {
+  title: "Promoções",
+  description: "Descontos reais por tempo limitado. Quando o cronômetro zera, o preço volta ao normal.",
+  ...ogMetadata({ title: "Promoções | China Imports Tz", description: "Descontos reais por tempo limitado. Quando o cronômetro zera, o preço volta ao normal.", path: "/promocoes", image: { kind: "page", page: "promocoes" } }),
+};
 
 // Nunca cacheia — a lista precisa respeitar o prazo das promoções (um
 // produto some daqui sozinho assim que o Fim configurado passa).

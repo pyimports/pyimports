@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { ogMetadata } from "@/lib/og";
 import { Calculator } from "lucide-react";
 import { Container } from "@/components/common/SectionHeader";
 import { CategoryHero } from "@/components/public/CategoryHero";
@@ -10,6 +11,7 @@ import { getProductsByCategoryIds } from "@/lib/db/products";
 export const metadata: Metadata = {
   title: "Calculadora de Dosagem",
   description: "Converta a dose em mg no volume e nas unidades exatas da seringa de insulina U-100.",
+  ...ogMetadata({ title: "Calculadora de dosagem | China Imports Tz", description: "Descubra quantas unidades aspirar na seringa de insulina U-100 em segundos.", path: "/calculadora", image: { kind: "page", page: "calculadora" } }),
 };
 
 export const revalidate = 300;

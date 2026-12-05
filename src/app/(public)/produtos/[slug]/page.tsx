@@ -10,6 +10,7 @@ import { getProductBySlug as dbGetProductBySlug, getRelatedProducts as dbGetRela
 import { getProductBySlug as mockGetProductBySlug, getRelatedProducts as mockGetRelatedProducts } from "@/data/mock-products";
 import { routes } from "@/lib/routes";
 import type { Product } from "@/types";
+import { ogMetadata } from "@/lib/og";
 
 interface Props {
   params: Promise<{ slug: string }>;
@@ -19,7 +20,13 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
   try {
     const p = await dbGetProductBySlug(slug);
-    return { title: p?.name ?? "Produto" };
+    if (!p) return { title: "Produto" };
+    const description = p.short_description?.trim() || "Entrega discreta para todo o Brasil. Pague no Pix ou em até 12x no cartão.";
+    return {
+      title: p.name,
+      description,
+      ...ogMetadata({ title: `${p.name} | China Imports Tz`, description, path: `/produtos/${slug}`, image: { kind: "product", slug } }),
+    };
   } catch {
     const p = mockGetProductBySlug(slug);
     return { title: p?.name ?? "Produto" };
