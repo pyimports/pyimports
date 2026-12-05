@@ -72,26 +72,44 @@ async function toDataUrl(url: string | null, size: number, format: "jpeg" | "png
 }
 
 // ── Peças visuais ───────────────────────────────────────────────────────────
-function Backdrop() {
-  return (
-    <div style={{ position: "absolute", inset: 0, display: "flex" }}>
-      {/* grade discreta */}
-      <div
-        style={{
-          position: "absolute", inset: 0, display: "flex",
-          backgroundImage: "linear-gradient(rgba(143,180,255,0.06) 1px, transparent 1px), linear-gradient(90deg, rgba(143,180,255,0.06) 1px, transparent 1px)",
-          backgroundSize: "42px 42px",
-        }}
-      />
-      <div style={{ position: "absolute", left: -260, top: -200, width: 760, height: 760, borderRadius: 9999, display: "flex", backgroundImage: "radial-gradient(circle, rgba(255,42,42,0.30) 0%, rgba(255,42,42,0) 65%)" }} />
-      <div style={{ position: "absolute", right: -280, bottom: -300, width: 820, height: 820, borderRadius: 9999, display: "flex", backgroundImage: "radial-gradient(circle, rgba(59,130,246,0.32) 0%, rgba(59,130,246,0) 65%)" }} />
-      {/* vinheta */}
-      <div style={{ position: "absolute", inset: 0, display: "flex", backgroundImage: "radial-gradient(ellipse 80% 75% at 50% 50%, rgba(6,10,26,0) 55%, rgba(6,10,26,0.85) 100%)" }} />
-      {/* filete neon no topo e na base */}
-      <div style={{ position: "absolute", left: 0, right: 0, top: 0, height: 5, display: "flex", backgroundImage: `linear-gradient(90deg, ${RED}, #7c3aed 50%, ${BLUE})` }} />
-      <div style={{ position: "absolute", left: 0, right: 0, bottom: 0, height: 5, display: "flex", backgroundImage: `linear-gradient(90deg, ${RED}, #7c3aed 50%, ${BLUE})` }} />
-    </div>
-  );
+// Fundo desenhado em SVG (brilhos suaves + grade discreta + filetes neon)
+// e convertido uma vez só — o gerador de imagem não faz blur nem padrões.
+let backdropCache: Promise<string> | null = null;
+function backdrop() {
+  backdropCache ??= (async () => {
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">
+      <defs>
+        <pattern id="g" width="42" height="42" patternUnits="userSpaceOnUse">
+          <path d="M42 0H0V42" fill="none" stroke="rgba(143,180,255,0.07)" stroke-width="1"/>
+        </pattern>
+        <radialGradient id="r" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(150 120) scale(560 460)">
+          <stop offset="0" stop-color="#ff2a2a" stop-opacity="0.34"/><stop offset="1" stop-color="#ff2a2a" stop-opacity="0"/>
+        </radialGradient>
+        <radialGradient id="b" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(1080 560) scale(640 520)">
+          <stop offset="0" stop-color="#3b82f6" stop-opacity="0.36"/><stop offset="1" stop-color="#3b82f6" stop-opacity="0"/>
+        </radialGradient>
+        <radialGradient id="v" cx="600" cy="315" r="760" gradientUnits="userSpaceOnUse">
+          <stop offset="0.55" stop-color="#060a1a" stop-opacity="0"/><stop offset="1" stop-color="#060a1a" stop-opacity="0.9"/>
+        </radialGradient>
+        <linearGradient id="n" x1="0" x2="1"><stop offset="0" stop-color="${RED}"/><stop offset="0.5" stop-color="#7c3aed"/><stop offset="1" stop-color="${BLUE}"/></linearGradient>
+      </defs>
+      <rect width="100%" height="100%" fill="${BG}"/>
+      <rect width="100%" height="100%" fill="url(#g)"/>
+      <rect width="100%" height="100%" fill="url(#r)"/>
+      <rect width="100%" height="100%" fill="url(#b)"/>
+      <rect width="100%" height="100%" fill="url(#v)"/>
+      <rect width="100%" height="5" fill="url(#n)"/>
+      <rect y="${H - 5}" width="100%" height="5" fill="url(#n)"/>
+    </svg>`;
+    const png = await sharp(Buffer.from(svg)).png().toBuffer();
+    return `data:image/png;base64,${png.toString("base64")}`;
+  })();
+  return backdropCache;
+}
+
+function Backdrop({ src }: { src: string }) {
+  // eslint-disable-next-line @next/next/no-img-element, jsx-a11y/alt-text
+  return <img src={src} width={W} height={H} style={{ position: "absolute", left: 0, top: 0 }} />;
 }
 
 function NeonPhoto({ src, size, radius = 34, rotate = 0, style }: { src: string; size: number; radius?: number; rotate?: number; style?: CSSProperties }) {
@@ -101,7 +119,7 @@ function NeonPhoto({ src, size, radius = 34, rotate = 0, style }: { src: string;
         display: "flex", padding: 4, borderRadius: radius + 4,
         backgroundImage: `linear-gradient(135deg, ${RED} 0%, #1b2a66 50%, ${BLUE} 100%)`,
         boxShadow: "0 30px 70px -20px rgba(0,0,0,0.9), 0 0 60px -10px rgba(59,130,246,0.55), 0 0 50px -16px rgba(255,59,59,0.6)",
-        transform: rotate ? `rotate(${rotate}deg)` : undefined,
+        ...(rotate ? { transform: `rotate(${rotate}deg)` } : {}),
         ...style,
       }}
     >
@@ -142,24 +160,29 @@ function Chips({ items }: { items: string[] }) {
 
 function Footer({ left }: { left: string }) {
   return (
-    <div style={{ display: "flex", alignItems: "center", gap: 14, fontSize: 19, fontWeight: 500, color: MUTED }}>
-      <div style={{ display: "flex", width: 10, height: 10, borderRadius: 99, backgroundColor: "#4ade80", boxShadow: "0 0 12px #4ade80" }} />
-      <div style={{ display: "flex" }}>{left}</div>
-      <div style={{ display: "flex", color: "rgba(154,166,207,0.5)" }}>•</div>
-      <div style={{ display: "flex", color: "#c9d4ff", fontWeight: 700 }}>chinaimportstz.vercel.app</div>
+    <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+      <div style={{ display: "flex", height: 1, backgroundImage: "linear-gradient(90deg, rgba(143,180,255,0.28), rgba(143,180,255,0))" }} />
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", fontSize: 19, fontWeight: 500, color: MUTED, whiteSpace: "nowrap" }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+          <div style={{ display: "flex", width: 10, height: 10, borderRadius: 99, backgroundColor: "#4ade80", boxShadow: "0 0 12px #4ade80" }} />
+          {left}
+        </div>
+        <div style={{ display: "flex", color: "#c9d4ff", fontWeight: 700 }}>chinaimportstz.vercel.app</div>
+      </div>
     </div>
   );
 }
 
-const nameSize = (name: string) => (name.length > 34 ? 46 : name.length > 22 ? 54 : 64);
+const nameSize = (name: string) => (name.length > 34 ? 44 : name.length > 22 ? 50 : name.length > 14 ? 58 : 66);
+const keepUnits = (t: string) => t.replace(/(d)s+(mg|mcg|ml|ui|u|g)/gi, "$1 $2");
 
 // Layout 1 — produto em destaque (produto e QR Code)
-function ProductArt({ photo, logo, eyebrow, brand, name, chips, footer }: {
-  photo: string | null; logo: string | null; eyebrow: string; brand?: string | null; name: string; chips: string[]; footer: string;
+function ProductArt({ bg, photo, logo, eyebrow, brand, name, chips, footer }: {
+  bg: string; photo: string | null; logo: string | null; eyebrow: string; brand?: string | null; name: string; chips: string[]; footer: string;
 }) {
   return (
     <div style={{ width: W, height: H, display: "flex", backgroundColor: BG, fontFamily: "Inter", position: "relative" }}>
-      <Backdrop />
+      <Backdrop src={bg} />
       <div style={{ position: "absolute", left: 54, top: 49, display: "flex" }}>
         {photo ? (
           <NeonPhoto src={photo} size={524} />
@@ -175,7 +198,7 @@ function ProductArt({ photo, logo, eyebrow, brand, name, chips, footer }: {
         <div style={{ display: "flex", flexDirection: "column", marginTop: 40, gap: 16 }}>
           <Eyebrow text={eyebrow} />
           {brand && <div style={{ display: "flex", fontSize: 22, fontWeight: 700, color: MUTED, letterSpacing: 1 }}>{brand}</div>}
-          <div style={{ display: "flex", fontSize: nameSize(name), fontWeight: 800, color: "#ffffff", lineHeight: 1.05, letterSpacing: -1.5 }}>{name}</div>
+          <div style={{ display: "flex", fontSize: nameSize(name), fontWeight: 800, color: "#ffffff", lineHeight: 1.05, letterSpacing: -1.5 }}>{keepUnits(name)}</div>
         </div>
         <div style={{ display: "flex", marginTop: 26 }}>
           <Chips items={chips} />
@@ -188,13 +211,13 @@ function ProductArt({ photo, logo, eyebrow, brand, name, chips, footer }: {
 }
 
 // Layout 2 — páginas e categorias (título grande + leque de produtos)
-function PageArt({ photos, logo, eyebrow, title, subtitle, chips }: {
-  photos: string[]; logo: string | null; eyebrow: string; title: string; subtitle: string; chips: string[];
+function PageArt({ bg, photos, logo, eyebrow, title, subtitle, chips }: {
+  bg: string; photos: string[]; logo: string | null; eyebrow: string; title: string; subtitle: string; chips: string[];
 }) {
   const [a, b, c] = photos;
   return (
     <div style={{ width: W, height: H, display: "flex", backgroundColor: BG, fontFamily: "Inter", position: "relative" }}>
-      <Backdrop />
+      <Backdrop src={bg} />
       <div style={{ position: "absolute", left: 64, top: 58, width: 600, bottom: 50, display: "flex", flexDirection: "column" }}>
         {logo && (
           // eslint-disable-next-line @next/next/no-img-element, jsx-a11y/alt-text
@@ -213,9 +236,9 @@ function PageArt({ photos, logo, eyebrow, title, subtitle, chips }: {
       </div>
 
       {/* leque de produtos */}
-      <div style={{ position: "absolute", left: 660, top: 0, width: 540, height: H, display: "flex", alignItems: "center", justifyContent: "center" }}>
+      <div style={{ position: "absolute", left: 630, top: 0, width: 540, height: H, display: "flex", alignItems: "center", justifyContent: "center" }}>
         {b && <NeonPhoto src={b} size={250} radius={26} rotate={-9} style={{ position: "absolute", left: 30, top: 170, opacity: 0.92 }} />}
-        {c && <NeonPhoto src={c} size={250} radius={26} rotate={9} style={{ position: "absolute", left: 262, top: 170, opacity: 0.92 }} />}
+        {c && <NeonPhoto src={c} size={250} radius={26} rotate={9} style={{ position: "absolute", left: 250, top: 170, opacity: 0.92 }} />}
         {a && <NeonPhoto src={a} size={330} radius={30} style={{ position: "absolute", left: 103, top: 140 }} />}
       </div>
     </div>
@@ -250,6 +273,7 @@ async function render(searchParams: URLSearchParams): Promise<ReactElement | nul
     const live = hasLiveDiscount(row);
     return (
       <ProductArt
+        bg={await backdrop()}
         photo={photo} logo={logo}
         eyebrow={live ? "Oferta por tempo limitado" : (cat?.name as string) ?? "Produto"}
         name={row.name}
@@ -267,6 +291,7 @@ async function render(searchParams: URLSearchParams): Promise<ReactElement | nul
     const [photo, logo] = await Promise.all([toDataUrl(data.product_image_url, 524), logoP]);
     return (
       <ProductArt
+        bg={await backdrop()}
         photo={photo} logo={logo}
         eyebrow="Página oficial do produto"
         brand={data.brand_name}
@@ -289,6 +314,7 @@ async function render(searchParams: URLSearchParams): Promise<ReactElement | nul
     const n = list.length;
     return (
       <PageArt
+        bg={await backdrop()}
         photos={photos} logo={await logoP}
         eyebrow="Categoria"
         title={cat.name}
@@ -311,9 +337,10 @@ async function render(searchParams: URLSearchParams): Promise<ReactElement | nul
     }
     // uma foto por categoria, pra variar o leque
     const seen = new Set<string>();
-    const picks = list.filter((r) => mainImage(r) && !seen.has(r.category_id) && seen.add(r.category_id)).slice(0, 3);
+    let picks = list.filter((r) => mainImage(r) && !seen.has(r.category_id) && seen.add(r.category_id)).slice(0, 3);
+    if (picks.length < 3) picks = [...picks, ...list.filter((r) => mainImage(r) && !picks.includes(r))].slice(0, 3);
     const photos = (await Promise.all(picks.map((r) => toDataUrl(mainImage(r), 330)))).filter(Boolean) as string[];
-    return <PageArt photos={photos} logo={await logoP} {...preset} />;
+    return <PageArt bg={await backdrop()} photos={photos} logo={await logoP} {...preset} />;
   }
 
   return null;
