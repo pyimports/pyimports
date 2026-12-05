@@ -16,9 +16,9 @@ const fmtDate = (iso: string) =>
   new Date(iso).toLocaleDateString("pt-BR", { day: "2-digit", month: "short", year: "numeric", timeZone: "America/Sao_Paulo" });
 
 const btn =
-  "inline-flex h-9 sm:h-8 min-w-0 flex-1 sm:flex-none items-center justify-center gap-1 sm:gap-1.5 rounded-lg border border-white/10 bg-white/[0.04] px-1.5 sm:px-2.5 text-[12px] font-semibold text-white hover:border-[#3b82f6]/50 transition-colors";
+  "inline-flex h-9 sm:h-8 min-w-0 flex-1 sm:flex-none [&>svg]:shrink-0 items-center justify-center gap-1 sm:gap-1.5 rounded-lg border border-white/10 bg-white/[0.04] px-1.5 sm:px-2.5 text-[12px] font-semibold text-white hover:border-[#3b82f6]/50 transition-colors";
 const iconBtn =
-  "inline-flex h-9 w-9 sm:h-8 sm:w-8 flex-shrink-0 items-center justify-center rounded-lg border border-white/10 bg-white/[0.04] transition-colors";
+  "h-9 w-9 sm:h-8 sm:w-8 flex-shrink-0 items-center justify-center rounded-lg border border-white/10 bg-white/[0.04] transition-colors";
 
 // QR ampliado (toque no QR do card) — dá pra escanear direto da tela.
 function QrZoom({ rec, url, onClose }: { rec: QrCodeRecord; url: string; onClose: () => void }) {
@@ -145,7 +145,7 @@ function QrCard({ rec, onChange, onDelete }: { rec: QrCodeRecord; onChange: (r: 
           <div className="flex items-center gap-2 sm:mr-auto">
             <Toggle checked={rec.is_active} onChange={toggle} size="sm" />
             <span className="mr-auto text-[11.5px] text-muted">{rec.is_active ? "Publicado" : "Rascunho"}</span>
-            {trash("sm:hidden")}
+            {trash("inline-flex sm:hidden")}
           </div>
 
           <div className="flex items-center gap-1.5 sm:gap-2">
@@ -161,7 +161,7 @@ function QrCard({ rec, onChange, onDelete }: { rec: QrCodeRecord; onChange: (r: 
             <button type="button" title="Baixar SVG (vetorial para gráfica)" onClick={() => svgRef.current && downloadQrSvg(svgRef.current, file)} className={btn}>
               <FileCode2 size={13} /> SVG
             </button>
-            <a href={`${url}${rec.is_active ? "" : "?preview=1"}`} target="_blank" rel="noopener noreferrer" title="Abrir página" className={`${iconBtn} text-white hover:border-[#3b82f6]/50`}>
+            <a href={`${url}${rec.is_active ? "" : "?preview=1"}`} target="_blank" rel="noopener noreferrer" title="Abrir página" className={`${iconBtn} inline-flex text-white hover:border-[#3b82f6]/50`}>
               <ExternalLink size={13} />
             </a>
             {trash("hidden sm:inline-flex")}
