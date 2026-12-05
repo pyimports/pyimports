@@ -9,10 +9,12 @@ import { normalizeRecord, validateQrInput, type QrCodeInput, type QrCodeRecord }
 // Central de QR Codes — toda leitura/escrita passa pelo servidor com a service
 // role; a tabela tem RLS ligado e nenhuma policy pública (migração 055).
 
+const PROTECTED_MSG = "Este QR Code é protegido (etiquetas impressas) e não pode ser excluído.";
 const MISSING_TABLE = "A tabela de QR Codes ainda não foi criada no banco (migração 055).";
 
 function friendly(err: { message?: string; code?: string } | null): string {
   if (!err) return "Erro desconhecido.";
+  if (/protegido/.test(err.message ?? "")) return PROTECTED_MSG;
   if (err.code === "42P01" || /qr_codes/.test(err.message ?? "") && /does not exist|schema cache/.test(err.message ?? "")) return MISSING_TABLE;
   return err.message ?? "Erro ao salvar.";
 }
@@ -90,10 +92,31 @@ export async function setQrCodeActive(id: string, active: boolean): Promise<{ er
   return {};
 }
 
+// Liga a proteção — sem volta pelo sistema (só por SQL, ver migração 056).
+export async function protectQrCode(id: string): Promise<{ error?: string }> {
+  const session = await requireAdminWrite();
+  if ("error" in session) return { error: session.error };
+  const db = createUntypedServiceClient();
+  const { data, error } = await db.from("qr_codes").update({ is_protected: true }).eq("id", id).select("code").maybeSingle();
+  if (error) {
+    if (/is_protected/.test(error.message ?? "")) return { error: "A proteção ainda não foi instalada no banco (migração 056)." };
+    return { error: friendly(error) };
+  }
+  if (!data) return { error: "QR Code não encontrado." };
+  revalidatePath("/admin/qr-codes");
+  return {};
+}
+
 export async function deleteQrCode(id: string): Promise<{ error?: string }> {
   const session = await requireAdminWrite();
   if ("error" in session) return { error: session.error };
   const db = createUntypedServiceClient();
+  // QR protegido (etiquetas impressas) nunca é excluído — checado aqui e
+  // também por trigger no banco (migração 056).
+  const { data: cur, error: readErr } = await db.from("qr_codes").select("*").eq("id", id).maybeSingle();
+  if (readErr) return { error: friendly(readErr) };
+  if (!cur) return { error: "QR Code não encontrado." };
+  if (normalizeRecord(cur).is_protected) return { error: PROTECTED_MSG };
   const { data, error } = await db.from("qr_codes").delete().eq("id", id).select("code").maybeSingle();
   if (error) return { error: friendly(error) };
   revalidatePath("/admin/qr-codes");

@@ -3,7 +3,7 @@
 import React, { useEffect, useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import {
-  Plus, QrCode, Pencil, Trash2, Link2, Check, Download, FileImage, FileCode2, ExternalLink, Package, CalendarDays, TriangleAlert, Maximize2, X,
+  Plus, QrCode, Pencil, Trash2, Link2, Check, Download, FileImage, FileCode2, ExternalLink, Package, CalendarDays, TriangleAlert, Maximize2, X, ShieldCheck,
 } from "lucide-react";
 import { Toggle } from "@/components/common/Toggle";
 import { QrCodeArt, downloadQrPng, downloadQrSvg, qrFileName } from "@/components/qr/QrCodeArt";
@@ -80,6 +80,7 @@ function QrCard({ rec, onChange, onDelete }: { rec: QrCodeRecord; onChange: (r: 
   };
 
   const remove = () => {
+    if (rec.is_protected) return;
     if (!confirm(`Excluir o QR Code de "${rec.product_name}"?\n\nQuem escanear um QR já impresso verá "código não encontrado". Esta ação não pode ser desfeita.`)) return;
     startTransition(async () => {
       const r = await deleteQrCode(rec.id);
@@ -92,11 +93,16 @@ function QrCard({ rec, onChange, onDelete }: { rec: QrCodeRecord; onChange: (r: 
     try { await navigator.clipboard.writeText(url); setCopied(true); setTimeout(() => setCopied(false), 1600); } catch { /* bloqueado */ }
   };
 
-  const trash = (cls: string) => (
-    <button type="button" onClick={remove} title="Excluir" className={`${iconBtn} ${cls} text-muted hover:text-danger hover:border-danger/50`}>
-      <Trash2 size={13} />
-    </button>
-  );
+  const trash = (cls: string) =>
+    rec.is_protected ? (
+      <span title="QR protegido: etiquetas impressas, não pode ser excluído" className={`${iconBtn} ${cls} border-[#fbbf24]/30 bg-[#fbbf24]/10 text-[#fbbf24]`}>
+        <ShieldCheck size={14} />
+      </span>
+    ) : (
+      <button type="button" onClick={remove} title="Excluir" className={`${iconBtn} ${cls} text-muted hover:text-danger hover:border-danger/50`}>
+        <Trash2 size={13} />
+      </button>
+    );
 
   return (
     <article className={`group relative rounded-[22px] p-px transition-all ${rec.is_active ? "bg-gradient-to-br from-[#ff3b3b]/70 via-[#1b2a66] to-[#3b82f6]/70" : "bg-white/10"} ${busy ? "opacity-70" : ""}`}>
@@ -120,6 +126,11 @@ function QrCard({ rec, onChange, onDelete }: { rec: QrCodeRecord; onChange: (r: 
                 <span className={`h-1.5 w-1.5 rounded-full ${rec.is_active ? "bg-[#4ade80]" : "bg-muted"}`} />
                 {rec.is_active ? "Ativo" : "Desativado"}
               </span>
+              {rec.is_protected && (
+                <span className="inline-flex items-center gap-1 h-[22px] px-2 rounded-full text-[10.5px] font-bold bg-[#fbbf24]/12 text-[#fbbf24] border border-[#fbbf24]/30">
+                  <ShieldCheck size={11} /> Protegido
+                </span>
+              )}
               <span className="font-mono text-[11.5px] text-[#8fb4ff]">{formatQrCode(rec.code)}</span>
             </div>
             <p className="mt-1 flex items-center gap-1.5 text-[11px] sm:text-[11.5px] text-muted"><CalendarDays size={12} /> {fmtDate(rec.created_at)}</p>

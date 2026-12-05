@@ -10,7 +10,8 @@ import {
 import { Toggle } from "@/components/common/Toggle";
 import { QrProductView, formatQrCode } from "@/components/qr/QrProductView";
 import { QrCodeArt, downloadQrPng, downloadQrSvg, qrFileName } from "@/components/qr/QrCodeArt";
-import { createQrCode, updateQrCode } from "@/lib/actions/qr-codes";
+import { createQrCode, updateQrCode, protectQrCode } from "@/lib/actions/qr-codes";
+import { ShieldCheck, ShieldPlus } from "lucide-react";
 import { QR_LIMITS, qrPublicUrl, type QrCodeRecord, type QrInfoItem } from "@/lib/qr-codes";
 import { routes } from "@/lib/routes";
 
@@ -141,6 +142,51 @@ function PhonePreview({ children }: { children: React.ReactNode }) {
           </div>
         </div>
       </div>
+    </div>
+  );
+}
+
+// Proteção para QR impresso em massa: liga uma vez e não desliga pelo painel.
+function ProtectBox({ id, initial }: { id: string; initial: boolean }) {
+  const [on, setOn] = useState(initial);
+  const [err, setErr] = useState<string | null>(null);
+  const [busy, start] = useTransition();
+  if (on) {
+    return (
+      <div className="mt-3 flex items-start gap-3 rounded-2xl border border-[#fbbf24]/30 bg-[#fbbf24]/[0.07] p-3.5">
+        <span className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-xl bg-[#fbbf24]/15 text-[#fbbf24]"><ShieldCheck size={18} /></span>
+        <div>
+          <p className="text-[14px] font-bold text-white">QR protegido</p>
+          <p className="mt-0.5 text-[12px] text-muted">Etiquetas impressas usam este código. Ele não pode ser excluído; os dados podem ser editados normalmente.</p>
+        </div>
+      </div>
+    );
+  }
+  return (
+    <div className="mt-3 rounded-2xl border border-white/10 bg-white/[0.02] p-3.5">
+      <div className="flex items-start justify-between gap-4">
+        <div>
+          <p className="text-[14px] font-bold text-white">Proteger QR impresso</p>
+          <p className="mt-0.5 text-[12px] text-muted">Use quando o QR for para a gráfica: ele nunca mais poderá ser excluído.</p>
+        </div>
+        <button
+          type="button"
+          disabled={busy}
+          onClick={() => {
+            if (!confirm("Proteger este QR Code?\n\nDepois de protegido ele NÃO poderá ser excluído pelo painel (as informações continuam editáveis).")) return;
+            setErr(null);
+            start(async () => {
+              const r = await protectQrCode(id);
+              if (r.error) setErr(r.error);
+              else setOn(true);
+            });
+          }}
+          className="inline-flex h-9 flex-shrink-0 items-center gap-1.5 rounded-lg border border-[#fbbf24]/40 bg-[#fbbf24]/10 px-3 text-[12.5px] font-bold text-[#fbbf24] hover:bg-[#fbbf24]/20 disabled:opacity-60"
+        >
+          <ShieldPlus size={14} /> Proteger
+        </button>
+      </div>
+      {err && <p className="mt-2 text-[12px] text-danger">{err}</p>}
     </div>
   );
 }
@@ -376,6 +422,7 @@ export function QrCodeEditor({ record, justCreated = false }: { record?: QrCodeR
               </div>
               <Toggle checked={active} onChange={setActive} />
             </div>
+            {record && <ProtectBox id={record.id} initial={record.is_protected} />}
           </Section>
         </div>
 

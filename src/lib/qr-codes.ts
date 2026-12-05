@@ -16,6 +16,7 @@ export interface QrCodeRecord {
   description: string | null;
   info: QrInfoItem[];
   is_active: boolean;
+  is_protected: boolean;           // etiquetas impressas — nunca pode ser excluído
   created_at: string;
   updated_at: string;
 }
@@ -85,6 +86,12 @@ export function validateQrInput(raw: Partial<QrCodeInput>): { data?: QrCodeInput
   };
 }
 
+// Proteção também no código (vale mesmo sem a coluna da migração 056):
+// QRs impressos em massa — nunca podem ser excluídos.
+export const PROTECTED_QR_CODES = new Set<string>([
+  "empjs4bat3", // cliente — 1000+ etiquetas (dez/2026)
+]);
+
 export function normalizeRecord(row: Record<string, unknown>): QrCodeRecord {
   return {
     id: String(row.id),
@@ -96,6 +103,7 @@ export function normalizeRecord(row: Record<string, unknown>): QrCodeRecord {
     description: (row.description as string) ?? null,
     info: Array.isArray(row.info) ? (row.info as QrInfoItem[]) : [],
     is_active: !!row.is_active,
+    is_protected: !!row.is_protected || PROTECTED_QR_CODES.has(String(row.code)),
     created_at: String(row.created_at ?? ""),
     updated_at: String(row.updated_at ?? ""),
   };
