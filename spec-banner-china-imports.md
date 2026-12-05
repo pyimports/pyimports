@@ -1,4 +1,4 @@
-# Sistema de Banner — padrão PYimports
+# Sistema de Banner — padrão China Imports
 
 ## Layout e dimensões
 - **Contido** dentro do container de largura máxima da página (não é full-bleed/edge-to-edge) — fica com uma margem lateral igual às outras seções do site.
