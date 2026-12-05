@@ -38,17 +38,25 @@ function QrZoom({ rec, url, onClose }: { rec: QrCodeRecord; url: string; onClose
       onClick={onClose}
       className="fixed inset-0 z-[100] flex items-center justify-center bg-[#04060f]/90 p-6 backdrop-blur-md"
     >
-      <div onClick={(e) => e.stopPropagation()} className="w-full max-w-[340px] rounded-[26px] p-px bg-gradient-to-br from-[#ff3b3b]/80 via-[#1b2a66] to-[#3b82f6]/80">
-        <div className="rounded-[25px] bg-[#0a0f24] p-5 text-center">
+      <div onClick={(e) => e.stopPropagation()} className="w-full max-w-[340px] sm:max-w-[520px] rounded-[26px] p-px bg-gradient-to-br from-[#ff3b3b]/80 via-[#1b2a66] to-[#3b82f6]/80">
+        <div className="rounded-[25px] bg-[#0a0f24] p-5 sm:p-7 text-center">
           {rec.brand_name && <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-muted">{rec.brand_name}</p>}
-          <p className="mt-0.5 truncate text-[16px] font-extrabold text-white">{rec.product_name}</p>
-          <div className="mt-4 rounded-2xl bg-white p-2">
-            <QrCodeArt value={url} size={280} title={`QR Code de ${rec.product_name}`} className="block h-auto w-full" />
+          <p className="mt-0.5 truncate text-[16px] sm:text-[19px] font-extrabold text-white">{rec.product_name}</p>
+          <div className="mt-4 rounded-2xl bg-white p-2 sm:p-3 shadow-[0_20px_60px_-20px_rgba(59,130,246,0.7)]">
+            <QrCodeArt value={url} size={440} title={`QR Code de ${rec.product_name}`} className="block h-auto w-full" />
           </div>
-          <p className="mt-3 font-mono text-[12px] text-[#8fb4ff]">{formatQrCode(rec.code)}</p>
-          <button type="button" onClick={onClose} className="mt-4 inline-flex h-10 w-full items-center justify-center gap-1.5 rounded-xl border border-white/10 bg-white/[0.05] text-[13px] font-semibold text-white">
-            <X size={15} /> Fechar
-          </button>
+          <p className="mt-3 font-mono text-[12px] sm:text-[13px] text-[#8fb4ff]">{formatQrCode(rec.code)}</p>
+          <p className="mt-1 break-all text-[11.5px] sm:text-[12.5px] text-muted">Abre: <span className="text-white/85">{url.replace(/^https:///, "")}</span></p>
+          {!rec.is_active && <p className="mt-2 text-[11.5px] font-semibold text-amber-300">Desativado: quem escanear verá “página indisponível”.</p>}
+          <div className="mt-4 grid grid-cols-2 gap-2">
+            <a href={`${url}${rec.is_active ? "" : "?preview=1"}`} target="_blank" rel="noopener noreferrer" className="inline-flex h-10 items-center justify-center gap-1.5 rounded-xl bg-gradient-to-b from-[#ff4545] to-[#c8141b] text-[13px] font-extrabold text-white">
+              <ExternalLink size={14} /> Abrir página
+            </a>
+            <button type="button" onClick={onClose} className="inline-flex h-10 items-center justify-center gap-1.5 rounded-xl border border-white/10 bg-white/[0.05] text-[13px] font-semibold text-white">
+              <X size={15} /> Fechar
+            </button>
+          </div>
+          <p className="mt-3 hidden sm:block text-[11px] text-muted">Aponte a câmera do celular para a tela para testar · Esc fecha</p>
         </div>
       </div>
     </div>
