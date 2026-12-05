@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 // Prévia de link (WhatsApp, Instagram, Telegram…): cada página aponta pra
 // uma arte 1200×630 gerada em /api/og no padrão da loja. O `v` muda quando o
 // layout da arte muda — força o WhatsApp a buscar a imagem nova.
-export const OG_VERSION = "2";
+export const OG_VERSION = "3";
 const SITE_NAME = "China Imports Tz";
 
 export type OgTarget =

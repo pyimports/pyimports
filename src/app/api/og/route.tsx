@@ -162,7 +162,7 @@ function Footer({ left }: { left: string }) {
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
       <div style={{ display: "flex", height: 1, backgroundImage: "linear-gradient(90deg, rgba(143,180,255,0.28), rgba(143,180,255,0))" }} />
-      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", fontSize: 19, fontWeight: 500, color: MUTED, whiteSpace: "nowrap" }}>
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 24, fontSize: 19, fontWeight: 500, color: MUTED, whiteSpace: "nowrap" }}>
         <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
           <div style={{ display: "flex", width: 10, height: 10, borderRadius: 99, backgroundColor: "#4ade80", boxShadow: "0 0 12px #4ade80" }} />
           {left}
@@ -253,10 +253,21 @@ const PAGES: Record<string, { eyebrow: string; title: string; subtitle: string; 
   atendimento: { eyebrow: "Fale com a gente", title: "Atendimento", subtitle: "Tire suas dúvidas pelo WhatsApp com a nossa equipe.", chips: ["Resposta rápida", "WhatsApp"] },
 };
 
-const specChips = (specs: { label: string; value: string }[] | null | undefined) => {
+// Selos com o que NÃO está no nome (sem repetir "60 mg" etc.)
+const cleanChips = (values: string[], name: string, max = 3) => {
+  const n = name.toLowerCase().replace(/\s+/g, " ");
+  const out: string[] = [];
+  for (const raw of values) {
+    const v = (raw ?? "").replace(/\s*\(.*?\)\s*/g, " ").replace(/\s+/g, " ").trim();
+    if (!v || v.length > 28 || n.includes(v.toLowerCase()) || out.includes(v)) continue;
+    out.push(v);
+    if (out.length === max) break;
+  }
+  return out;
+};
+const specChips = (specs: { label: string; value: string }[] | null | undefined, name: string) => {
   const want = ["dosagem", "concentração", "apresentação", "quantidade", "conteúdo"];
-  const list = (specs ?? []).filter((s) => s?.value && want.includes(s.label.trim().toLowerCase()));
-  return list.slice(0, 3).map((s) => s.value.replace(/\s*\(.*?\)\s*/g, "").trim()).filter((v) => v.length <= 28);
+  return cleanChips((specs ?? []).filter((s) => s?.value && want.includes(s.label.trim().toLowerCase())).map((s) => s.value), name);
 };
 
 async function render(searchParams: URLSearchParams): Promise<ReactElement | null> {
@@ -277,7 +288,7 @@ async function render(searchParams: URLSearchParams): Promise<ReactElement | nul
         photo={photo} logo={logo}
         eyebrow={live ? "Oferta por tempo limitado" : (cat?.name as string) ?? "Produto"}
         name={row.name}
-        chips={specChips(row.specifications)}
+        chips={specChips(row.specifications, row.name)}
         footer="Pix ou até 12x no cartão"
       />
     );
@@ -296,8 +307,8 @@ async function render(searchParams: URLSearchParams): Promise<ReactElement | nul
         eyebrow="Página oficial do produto"
         brand={data.brand_name}
         name={data.product_name}
-        chips={info.map((i) => i.value).filter((v) => v && v.length <= 24).slice(0, 3)}
-        footer="Registro verificado no sistema"
+        chips={cleanChips(info.map((i) => i.value), data.product_name)}
+        footer="Código vinculado ao sistema"
       />
     );
   }
