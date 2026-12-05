@@ -249,7 +249,7 @@ const PAGES: Record<string, { eyebrow: string; title: string; subtitle: string; 
   promocoes: { eyebrow: "Ofertas por tempo limitado", title: "Promoções", subtitle: "Descontos reais enquanto o cronômetro estiver rodando.", chips: ["Preço especial no Pix", "Até 12x no cartão"] },
   calculadora: { eyebrow: "Ferramenta gratuita", title: "Calculadora de dosagem", subtitle: "Descubra quantas unidades aspirar na seringa em segundos.", chips: ["Seringa U-100", "mg e mcg"] },
   produtos: { eyebrow: "Catálogo completo", title: "Todos os produtos", subtitle: "Medicamentos e peptídeos importados com entrega discreta.", chips: ["Pix ou 12x no cartão", "Envio rastreado"] },
-  avaliacoes: { eyebrow: "Quem comprou aprova", title: "Avaliações", subtitle: "Opiniões reais de clientes da China Imports Tz.", chips: ["Clientes verificados"] },
+  avaliacoes: { eyebrow: "Quem comprou aprova", title: "Avaliações", subtitle: "O que os clientes dizem sobre a China Imports Tz.", chips: ["Feedbacks de clientes"] },
   atendimento: { eyebrow: "Fale com a gente", title: "Atendimento", subtitle: "Tire suas dúvidas pelo WhatsApp com a nossa equipe.", chips: ["Resposta rápida", "WhatsApp"] },
 };
 
@@ -308,7 +308,7 @@ async function render(searchParams: URLSearchParams): Promise<ReactElement | nul
         brand={data.brand_name}
         name={data.product_name}
         chips={cleanChips(info.map((i) => i.value), data.product_name)}
-        footer="Código vinculado ao sistema"
+        footer="Registro no sistema"
       />
     );
   }
