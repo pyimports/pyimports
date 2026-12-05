@@ -46,7 +46,7 @@ function QrZoom({ rec, url, onClose }: { rec: QrCodeRecord; url: string; onClose
             <QrCodeArt value={url} size={440} title={`QR Code de ${rec.product_name}`} className="block h-auto w-full" />
           </div>
           <p className="mt-3 font-mono text-[12px] sm:text-[13px] text-[#8fb4ff]">{formatQrCode(rec.code)}</p>
-          <p className="mt-1 break-all text-[11.5px] sm:text-[12.5px] text-muted">Abre: <span className="text-white/85">{url.replace(/^https:///, "")}</span></p>
+          <p className="mt-1 break-all text-[11.5px] sm:text-[12.5px] text-muted">Abre: <span className="text-white/85">{url.replace("https://", "")}</span></p>
           {!rec.is_active && <p className="mt-2 text-[11.5px] font-semibold text-amber-300">Desativado: quem escanear verá “página indisponível”.</p>}
           <div className="mt-4 grid grid-cols-2 gap-2">
             <a href={`${url}${rec.is_active ? "" : "?preview=1"}`} target="_blank" rel="noopener noreferrer" className="inline-flex h-10 items-center justify-center gap-1.5 rounded-xl bg-gradient-to-b from-[#ff4545] to-[#c8141b] text-[13px] font-extrabold text-white">
