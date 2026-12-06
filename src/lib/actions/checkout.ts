@@ -7,6 +7,7 @@ import { getPublicStoreSettings } from "@/lib/db/settings";
 import { brasiliaToday } from "@/lib/timezone";
 import { capitalizeWords } from "@/lib/name";
 import { getMyAccount } from "@/lib/actions/customer-auth";
+import { checkCouponBuyer, type CouponBuyer } from "@/lib/coupon-customer";
 import { sendOrderReceivedEmail } from "@/lib/email/notify";
 import type { PaymentMethod } from "@/types";
 
@@ -263,7 +264,8 @@ async function resolveCoupon(
   code: string | undefined,
   subtotalPix: number,
   shippingValue: number,
-  items: ComputedItem[]
+  items: ComputedItem[],
+  buyer: CouponBuyer
 ): Promise<{ coupon: ResolvedCoupon | null } | { error: string }> {
   if (!code || !code.trim()) return { coupon: null };
 
@@ -309,6 +311,9 @@ async function resolveCoupon(
   ) {
     return { error: "Este cupom não é válido para os produtos do carrinho." };
   }
+  // Cupom exclusivo de um cliente / limite de usos por cliente.
+  const buyerError = await checkCouponBuyer(coupon, buyer);
+  if (buyerError) return { error: buyerError };
 
   let discount = 0;
   if (coupon.type === "percentage") {
@@ -379,7 +384,10 @@ export async function createOrder(
       : 0;
 
     // 2. Revalida o cupom contra o banco (nunca usa o desconto enviado pelo cliente)
-    const couponResult = await resolveCoupon(service, data.coupon_code, subtotalPix, shippingValue, items);
+    const couponResult = await resolveCoupon(service, data.coupon_code, subtotalPix, shippingValue, items, {
+      email: data.email,
+      phone: data.phone,
+    });
     if ("error" in couponResult) return { error: couponResult.error };
     const coupon = couponResult.coupon;
 

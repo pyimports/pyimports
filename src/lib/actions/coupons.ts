@@ -4,6 +4,8 @@ import { revalidatePath } from "next/cache";
 import { createServiceClient } from "@/lib/supabase/server";
 import { requireAdmin, requireAdminWrite } from "@/lib/auth/admin-guard";
 import { brasiliaToday } from "@/lib/timezone";
+import { checkCouponBuyer, phoneKey } from "@/lib/coupon-customer";
+import { getMyAccount } from "@/lib/actions/customer-auth";
 import type { CouponType } from "@/types";
 
 // ── Types ─────────────────────────────────────────────────────────────────────
@@ -22,6 +24,20 @@ export interface AdminCoupon {
   uses_count: number;
   created_at: string;
   updated_at: string;
+  // Cupom exclusivo de um cliente (null = vale pra qualquer um)
+  customer_specific_id: string | null;
+  customer_specific_name: string | null;
+  customer_phone: string | null;
+  customer_email: string | null;
+}
+
+// Cliente que aparece na busca por telefone do formulário de cupom.
+export interface CouponCustomerOption {
+  id: string;
+  name: string;
+  phone: string;
+  email: string;
+  total_orders: number;
 }
 
 // Todos os campos como string para facilitar binding com inputs controlados.
@@ -37,6 +53,7 @@ export interface CouponFormInput {
   max_uses_total: string;     // "10" ou "" (ilimitado)
   max_uses_per_customer: string;
   min_order_value: string;    // "100.00" ou ""
+  customer_specific_id: string; // "" = qualquer cliente
 }
 
 export interface CouponUsageRow {
@@ -97,6 +114,18 @@ function validate(input: CouponFormInput): string | null {
   return null;
 }
 
+// Confere no banco o cliente escolhido e devolve id + nome (o nome nunca vem
+// do navegador). "" = cupom pra qualquer cliente.
+async function resolveCouponCustomer(
+  service: ReturnType<typeof createServiceClient>,
+  id: string
+): Promise<{ customer_specific_id: string | null; customer_specific_name: string | null } | { error: string }> {
+  if (!id.trim()) return { customer_specific_id: null, customer_specific_name: null };
+  const { data } = await service.from("customers").select("id, name").eq("id", id.trim()).maybeSingle();
+  if (!data) return { error: "Cliente não encontrado. Busque de novo pelo telefone." };
+  return { customer_specific_id: data.id, customer_specific_name: data.name };
+}
+
 function toDbPayload(input: CouponFormInput) {
   return {
     code:                   input.code.trim().toUpperCase(),
@@ -118,10 +147,59 @@ export async function listCoupons(): Promise<AdminCoupon[]> {
   const service = createServiceClient();
   const { data, error } = await service
     .from("coupons")
-    .select("*")
+    .select("*, customer:customers!coupons_customer_specific_id_fkey(phone, email)")
     .order("created_at", { ascending: false });
   if (error) throw new Error(error.message);
-  return (data ?? []) as unknown as AdminCoupon[];
+  return ((data ?? []) as unknown as Array<AdminCoupon & { customer: { phone: string | null; email: string | null } | null }>)
+    .map(({ customer, ...c }) => ({
+      ...c,
+      customer_phone: customer?.phone ?? null,
+      customer_email: customer?.email ?? null,
+    }));
+}
+
+// Busca de cliente no formulário de cupom: pelo telefone (qualquer formato,
+// com ou sem DDD/55) ou pelo nome/e-mail se tiver letras.
+export async function searchCouponCustomers(query: string): Promise<CouponCustomerOption[]> {
+  await requireAdmin();
+  const q = query.trim();
+  const service = createServiceClient();
+  const digits = phoneKey(q);
+  const hasLetters = /[a-zà-ú@]/i.test(q);
+
+  let rows: Array<{ id: string; name: string; phone: string | null; email: string; total_orders: number | null }> = [];
+  if (!hasLetters) {
+    if (digits.length < 3) return [];
+    // Dígitos em ordem com qualquer coisa no meio: acha "(11) 98765-4321"
+    // digitando 11987654321, 987654321, 4321…
+    const pattern = `%${digits.split("").join("%")}%`;
+    const { data } = await service
+      .from("customers")
+      .select("id, name, phone, email, total_orders")
+      .ilike("phone", pattern)
+      .limit(50);
+    rows = (data ?? []).filter((c) => phoneKey(c.phone).includes(digits));
+  } else {
+    if (q.length < 2) return [];
+    const safe = q.replace(/[%,()]/g, " ");
+    const { data } = await service
+      .from("customers")
+      .select("id, name, phone, email, total_orders")
+      .or(`name.ilike.%${safe}%,email.ilike.%${safe}%`)
+      .limit(20);
+    rows = data ?? [];
+  }
+
+  return rows
+    .sort((a, b) => (b.total_orders ?? 0) - (a.total_orders ?? 0))
+    .slice(0, 8)
+    .map((c) => ({
+      id: c.id,
+      name: c.name,
+      phone: c.phone ?? "",
+      email: c.email,
+      total_orders: c.total_orders ?? 0,
+    }));
 }
 
 export async function createCoupon(
@@ -133,7 +211,9 @@ export async function createCoupon(
   if (err) return { error: err };
 
   const service = createServiceClient();
-  const { error } = await service.from("coupons").insert(toDbPayload(input));
+  const who = await resolveCouponCustomer(service, input.customer_specific_id);
+  if ("error" in who) return who;
+  const { error } = await service.from("coupons").insert({ ...toDbPayload(input), ...who });
   if (error) {
     if (error.code === "23505") return { error: "Já existe um cupom com esse código." };
     return { error: error.message };
@@ -153,7 +233,9 @@ export async function updateCoupon(
   if (err) return { error: err };
 
   const service = createServiceClient();
-  const { error } = await service.from("coupons").update(toDbPayload(input)).eq("id", id);
+  const who = await resolveCouponCustomer(service, input.customer_specific_id);
+  if ("error" in who) return who;
+  const { error } = await service.from("coupons").update({ ...toDbPayload(input), ...who }).eq("id", id);
   if (error) {
     if (error.code === "23505") return { error: "Já existe um cupom com esse código." };
     return { error: error.message };
@@ -245,6 +327,13 @@ export async function validateCouponPublic(
 
   if (coupon.max_uses_total !== null && coupon.uses_count >= coupon.max_uses_total)
     return { valid: false, error: "Este cupom atingiu o limite de usos." };
+
+  // Cupom exclusivo / limite por cliente: confere com a conta logada.
+  if (coupon.customer_specific_id || coupon.max_uses_per_customer) {
+    const account = await getMyAccount();
+    const buyerError = await checkCouponBuyer(coupon, account ? { email: account.email, phone: account.phone } : null);
+    if (buyerError) return { valid: false, error: buyerError };
+  }
 
   let discount = 0;
   let description = "";

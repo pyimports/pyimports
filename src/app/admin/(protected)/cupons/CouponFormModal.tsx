@@ -1,14 +1,140 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
+import { Search, UserRound, X, Loader2, Phone, Mail, ShoppingBag } from "lucide-react";
 import { Modal } from "@/components/common/Modal";
 import { Input } from "@/components/common/Input";
 import { Select } from "@/components/common/Select";
 import { Toggle } from "@/components/common/Toggle";
 import { Button } from "@/components/common/Button";
 import { COUPON_TYPE_LABELS } from "@/types";
-import type { AdminCoupon, CouponFormInput } from "@/lib/actions/coupons";
+import { searchCouponCustomers } from "@/lib/actions/coupons";
+import type { AdminCoupon, CouponFormInput, CouponCustomerOption } from "@/lib/actions/coupons";
 import type { CouponType } from "@/types";
+
+type PickedCustomer = Pick<CouponCustomerOption, "id" | "name" | "phone" | "email">;
+
+function initials(name: string): string {
+  const p = name.trim().split(/\s+/);
+  return ((p[0]?.[0] ?? "") + (p.length > 1 ? p[p.length - 1][0] : "")).toUpperCase() || "?";
+}
+
+// Busca o cliente pelo telefone (ou nome/e-mail) e mostra quem é antes de escolher.
+function CustomerPicker({
+  value,
+  onChange,
+  disabled,
+}: {
+  value: PickedCustomer | null;
+  onChange: (c: PickedCustomer | null) => void;
+  disabled?: boolean;
+}) {
+  const [query, setQuery] = useState("");
+  const [results, setResults] = useState<CouponCustomerOption[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [searched, setSearched] = useState(false);
+  const reqId = useRef(0);
+
+  useEffect(() => {
+    const q = query.trim();
+    const enough = /[a-zà-ú@]/i.test(q) ? q.length >= 2 : q.replace(/\D/g, "").length >= 3;
+    if (!enough) {
+      setResults([]);
+      setSearched(false);
+      setLoading(false);
+      return;
+    }
+    setLoading(true);
+    const id = ++reqId.current;
+    const t = setTimeout(async () => {
+      const r = await searchCouponCustomers(q).catch(() => []);
+      if (id !== reqId.current) return;
+      setResults(r);
+      setSearched(true);
+      setLoading(false);
+    }, 300);
+    return () => clearTimeout(t);
+  }, [query]);
+
+  if (value) {
+    return (
+      <div className="flex items-center gap-3 rounded-xl border border-accent/40 bg-accent/5 px-4 py-3">
+        <div className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full bg-accent/15 text-sm font-bold text-accent">
+          {initials(value.name)}
+        </div>
+        <div className="min-w-0 flex-1">
+          <p className="truncate text-sm font-semibold text-dark-text">{value.name}</p>
+          <p className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-muted">
+            {value.phone && <span className="inline-flex items-center gap-1"><Phone size={11} />{value.phone}</span>}
+            {value.email && <span className="inline-flex min-w-0 items-center gap-1 truncate"><Mail size={11} />{value.email}</span>}
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={() => { onChange(null); setQuery(""); }}
+          disabled={disabled}
+          className="flex-shrink-0 rounded-lg border border-dark-border px-2.5 py-1.5 text-xs font-semibold text-muted transition-colors hover:border-danger/50 hover:text-danger"
+        >
+          Remover
+        </button>
+      </div>
+    );
+  }
+
+  return (
+    <div>
+      <div className="relative">
+        <Search size={15} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
+        <input
+          type="text"
+          inputMode="tel"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          placeholder="Digite o telefone do cliente — ex.: 11 98765-4321"
+          disabled={disabled}
+          className="h-11 w-full rounded-xl border border-dark-border bg-dark-alt pl-9 pr-9 text-sm text-dark-text placeholder:text-muted/70 focus:border-accent focus:outline-none"
+        />
+        {loading && <Loader2 size={15} className="absolute right-3 top-1/2 -translate-y-1/2 animate-spin text-muted" />}
+        {!loading && query && (
+          <button type="button" onClick={() => setQuery("")} className="absolute right-3 top-1/2 -translate-y-1/2 text-muted hover:text-dark-text" aria-label="Limpar">
+            <X size={14} />
+          </button>
+        )}
+      </div>
+
+      {results.length > 0 && (
+        <ul className="mt-2 max-h-64 overflow-y-auto rounded-xl border border-dark-border bg-dark-surface">
+          {results.map((c) => (
+            <li key={c.id} className="border-b border-dark-border last:border-0">
+              <button
+                type="button"
+                onClick={() => onChange({ id: c.id, name: c.name, phone: c.phone, email: c.email })}
+                className="flex w-full items-center gap-3 px-3.5 py-2.5 text-left transition-colors hover:bg-dark-hover"
+              >
+                <div className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full bg-dark-alt text-xs font-bold text-dark-text">
+                  {initials(c.name)}
+                </div>
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-sm font-semibold text-dark-text">{c.name}</p>
+                  <p className="truncate text-xs text-muted">{c.phone || "sem telefone"} · {c.email}</p>
+                </div>
+                <span className="inline-flex flex-shrink-0 items-center gap-1 rounded-full bg-dark-alt px-2 py-0.5 text-[11px] font-semibold text-muted">
+                  <ShoppingBag size={11} />{c.total_orders} {c.total_orders === 1 ? "pedido" : "pedidos"}
+                </span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+
+      {searched && !loading && results.length === 0 && (
+        <p className="mt-2 rounded-xl border border-dashed border-dark-border px-3.5 py-3 text-xs text-muted">
+          Nenhum cliente com esse telefone. O cliente aparece aqui depois que cria a conta ou faz um pedido no site.
+        </p>
+      )}
+    </div>
+  );
+}
 
 interface Props {
   isOpen: boolean;
@@ -34,6 +160,7 @@ const EMPTY: CouponFormInput = {
   max_uses_total:        "",
   max_uses_per_customer: "",
   min_order_value:       "",
+  customer_specific_id:  "",
 };
 
 function couponToInput(c: AdminCoupon): CouponFormInput {
@@ -48,6 +175,7 @@ function couponToInput(c: AdminCoupon): CouponFormInput {
     max_uses_total:        c.max_uses_total != null ? String(c.max_uses_total) : "",
     max_uses_per_customer: c.max_uses_per_customer != null ? String(c.max_uses_per_customer) : "",
     min_order_value:       c.min_order_value != null ? String(c.min_order_value) : "",
+    customer_specific_id:  c.customer_specific_id ?? "",
   };
 }
 
@@ -55,13 +183,34 @@ export function CouponFormModal({ isOpen, onClose, editing, onSave }: Props) {
   const [form, setForm]   = useState<CouponFormInput>(EMPTY);
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
+  const [customer, setCustomer] = useState<PickedCustomer | null>(null);
 
   useEffect(() => {
     if (isOpen) {
       setForm(editing ? couponToInput(editing) : EMPTY);
+      setCustomer(
+        editing?.customer_specific_id
+          ? {
+              id: editing.customer_specific_id,
+              name: editing.customer_specific_name ?? "Cliente",
+              phone: editing.customer_phone ?? "",
+              email: editing.customer_email ?? "",
+            }
+          : null
+      );
       setError("");
     }
   }, [isOpen, editing]);
+
+  const pickCustomer = (c: PickedCustomer | null) => {
+    setCustomer(c);
+    setForm((prev) => ({
+      ...prev,
+      customer_specific_id: c?.id ?? "",
+      // Cupom de um cliente só costuma ser de uso único — já sugere 1.
+      max_uses_per_customer: c && !prev.max_uses_per_customer ? "1" : prev.max_uses_per_customer,
+    }));
+  };
 
   const set = <K extends keyof CouponFormInput>(key: K, value: CouponFormInput[K]) =>
     setForm((prev) => ({ ...prev, [key]: value }));
@@ -141,6 +290,20 @@ export function CouponFormModal({ isOpen, onClose, editing, onSave }: Props) {
           onChange={(e) => set("description_internal", e.target.value)}
           disabled={saving}
         />
+
+        {/* Cliente exclusivo */}
+        <div>
+          <div className="mb-1.5 flex items-center gap-1.5">
+            <UserRound size={14} className="text-accent" />
+            <span className="text-sm font-medium text-dark-text">Cliente exclusivo (opcional)</span>
+          </div>
+          <CustomerPicker value={customer} onChange={pickCustomer} disabled={saving} />
+          <p className="mt-1.5 text-xs text-muted">
+            {customer
+              ? "Só esse cliente consegue usar o cupom, entrando na conta dele no site (confere pelo e-mail ou telefone)."
+              : "Vazio = qualquer cliente pode usar. Escolha um cliente para o cupom ser só dele."}
+          </p>
+        </div>
 
         {/* Tipo + Valor */}
         <div className="grid grid-cols-2 gap-4">

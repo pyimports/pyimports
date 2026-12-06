@@ -2,7 +2,7 @@
 
 import React, { useState, useOptimistic, useTransition } from "react";
 import {
-  Plus, Edit2, Trash2, Copy, History, ToggleLeft, ToggleRight, AlertCircle,
+  Plus, Edit2, Trash2, Copy, History, ToggleLeft, ToggleRight, AlertCircle, UserRound,
 } from "lucide-react";
 import { Button } from "@/components/common/Button";
 import { Badge } from "@/components/common/Badge";
@@ -96,6 +96,7 @@ export function CuponsClient({ initialCoupons }: Props) {
                     max_uses_total:        input.max_uses_total ? parseInt(input.max_uses_total, 10) : null,
                     max_uses_per_customer: input.max_uses_per_customer ? parseInt(input.max_uses_per_customer, 10) : null,
                     min_order_value:       input.min_order_value ? parseFloat(input.min_order_value) : null,
+                    customer_specific_id:  input.customer_specific_id || null,
                   }
                 : c
             )
@@ -219,6 +220,18 @@ export function CuponsClient({ initialCoupons }: Props) {
                         {coupon.description_internal && (
                           <p className="text-xs text-muted mt-0.5 truncate max-w-[180px]">
                             {coupon.description_internal}
+                          </p>
+                        )}
+                        {coupon.customer_specific_id && (
+                          <p
+                            className="mt-1 inline-flex max-w-[220px] items-center gap-1 rounded-full bg-accent/10 px-2 py-0.5 text-[11px] font-semibold text-accent"
+                            title={[coupon.customer_specific_name, coupon.customer_phone].filter(Boolean).join(" · ")}
+                          >
+                            <UserRound size={11} className="flex-shrink-0" />
+                            <span className="truncate">
+                              Só {coupon.customer_specific_name ?? "um cliente"}
+                              {coupon.customer_phone ? ` · ${coupon.customer_phone}` : ""}
+                            </span>
                           </p>
                         )}
                       </td>
