@@ -224,7 +224,7 @@ export function CuponsClient({ initialCoupons }: Props) {
                         )}
                         {coupon.customer_specific_id && (
                           <p
-                            className="mt-1 inline-flex max-w-[220px] items-center gap-1 rounded-full bg-accent/10 px-2 py-0.5 text-[11px] font-semibold text-accent"
+                            className="mt-1 inline-flex max-w-[320px] items-center gap-1 rounded-full bg-accent/10 px-2 py-0.5 text-[11px] font-semibold text-accent"
                             title={[coupon.customer_specific_name, coupon.customer_phone].filter(Boolean).join(" · ")}
                           >
                             <UserRound size={11} className="flex-shrink-0" />
